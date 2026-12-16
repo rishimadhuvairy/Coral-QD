@@ -1,2 +1,2 @@
 parts,methods,response,repeatability_sd_nm,method_sd_nm,part_sd_nm,grr_nm,pct_grr,ndc,note
-16,4,"block Sq (nm), plane removed",10.71,2.9,29.78,11.1,34.9,3.78,"Crossed part x method on Brass. Repeatability here is the residual, which includes trace/retrace and block noise. Not a certified MSA study."
+16,4,"block Sq (nm), plane removed",8.19,2.35,32.34,8.52,25.5,5.35,"Crossed part x method on Brass. Repeatability here is the residual, which includes trace/retrace and block noise. Not a certified MSA study."

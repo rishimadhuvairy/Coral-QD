@@ -15,6 +15,42 @@ def test_frankot_chellappa_recovers_a_known_surface():
     assert np.corrcoef(rec.ravel(), z.ravel())[0, 1] > 0.99
 
 
+def test_even_extension_recovers_a_bump_the_periodic_integral_cannot():
+    yy, xx = np.mgrid[0:96, 0:128].astype(float)
+    z = np.exp(-((xx - 30) ** 2 + (yy - 24) ** 2) / (2 * 12 ** 2))
+    gy, gx = np.gradient(z)
+    rec = ps.integrate_slopes(gx, gy)
+    assert np.corrcoef(rec.ravel(), z.ravel())[0, 1] > 0.999
+    periodic = ps.frankot_chellappa(gx, gy, lam=0.0)
+    assert np.corrcoef(rec.ravel(), z.ravel())[0, 1] > np.corrcoef(periodic.ravel(), z.ravel())[0, 1]
+
+
+def test_flat_block_keeps_the_geometric_gain():
+    rng = np.random.default_rng(0)
+    rec = rng.normal(size=(80, 80))
+    ref = rng.normal(size=(80, 80))
+    mask = np.ones((80, 80), dtype=bool)
+    _, gain, source = ps.calibrate_height(rec, ref, mask, gain_prior=0.25)
+    assert source == "geometric"
+    assert gain == pytest.approx(0.25)
+
+
+def test_relief_block_fits_the_gain_on_the_reference():
+    yy, xx = np.mgrid[0:80, 0:80]
+    rec = np.sin(xx / 8.0) * np.cos(yy / 11.0)
+    ref = 0.4 * rec + 0.01 * xx + 0.002 * yy * yy
+    mask = np.ones(rec.shape, dtype=bool)
+    _, gain, source = ps.calibrate_height(rec, ref, mask, gain_prior=2.0)
+    assert source == "afm"
+    assert gain == pytest.approx(0.4, abs=0.02)
+
+
+def test_annulus_centroid_gain_uses_the_stored_radii():
+    rc = ps.annulus_area_centroid_radius(3.0, 9.35)
+    assert rc == pytest.approx((2.0 / 3.0) * (9.35 ** 3 - 3.0 ** 3) / (9.35 ** 2 - 3.0 ** 2))
+    assert ps.geometric_height_gain(0.05, 3.0, 9.35, 2.8) == pytest.approx(0.05 * rc / 2.8)
+
+
 def test_bow_warp_and_radius_on_a_sphere_cap():
     pitch = 0.1
     yy, xx = np.mgrid[0:201, 0:201] * pitch
@@ -54,28 +90,44 @@ def test_two_parameter_model_and_benchmarks_are_reported(ps_out):
     folds = ps_out["folds"]
     for sample in ("Brass", "Polymer"):
         methods = set(folds[folds["sample"] == sample]["method"])
-        assert {"BSD Frankot-Chellappa (2-parameter)", "Vendor BSD shape-from-shading (raw um)",
+        assert {ps.ANNULAR_METHOD, "BSD Frankot-Chellappa (2-parameter)", "Vendor BSD shape-from-shading (raw um)",
                 "Vendor BSD shape-from-shading (2-parameter)", "Flat surface (baseline)"} <= methods
-        assert len(folds[(folds["sample"] == sample) & (folds["method"].str.startswith("BSD"))]) == 4
+        for method in (ps.ANNULAR_METHOD, "BSD Frankot-Chellappa (2-parameter)"):
+            assert len(folds[(folds["sample"] == sample) & (folds["method"] == method)]) == 4
 
 
 @pytest.mark.data
 def test_brass_bsd_height_tracks_afm_where_there_is_relief(ps_out):
     f = ps_out["folds"]
-    lr = f[(f["sample"] == "Brass") & f["method"].str.startswith("BSD") & f["fold"].str.contains("left")]
+    lr = f[(f["sample"] == "Brass") & (f["method"] == ps.ANNULAR_METHOD) & f["fold"].str.contains("left")]
     assert (lr["pearson_r"] > 0.6).all()
     assert (lr["rmse_nm"] < lr["flat_rmse_nm"]).all()
 
 
 @pytest.mark.data
-def test_vendor_sfs_beats_our_reconstruction_and_verdict_is_honest(ps_out):
+def test_annular_height_matches_afm_at_least_as_well_as_the_vendor(ps_out):
+    """Mean over the four spatial blocks, the same summary the vendor numbers use."""
     s = ps_out["summary"]
     for sample in ("Brass", "Polymer"):
-        ours = s[(s["sample"] == sample) & s["method"].str.startswith("BSD")]["rmse_nm_mean"].item()
+        ours = s[(s["sample"] == sample) & (s["method"] == ps.ANNULAR_METHOD)].iloc[0]
+        vendor = s[(s["sample"] == sample) & (s["method"] == "Vendor BSD shape-from-shading (2-parameter)")].iloc[0]
+        assert ours["rmse_nm_mean"] <= vendor["rmse_nm_mean"]
+        assert ours["pearson_r_mean"] >= vendor["pearson_r_mean"]
+    verdicts = {v["sample"]: v for v in ps_out["verdicts"]}
+    assert verdicts["Brass"]["verdict"].startswith("usable")
+    assert verdicts["Polymer"]["verdict"].startswith("partial")
+    for verdict in verdicts.values():
+        assert verdict["height_claim"] == ps.HEIGHT_CLAIM
+        assert "Wire" not in ps_out["samples"]
+
+
+@pytest.mark.data
+def test_frankot_chellappa_baseline_remains_worse_than_the_vendor(ps_out):
+    s = ps_out["summary"]
+    for sample in ("Brass", "Polymer"):
+        old = s[(s["sample"] == sample) & (s["method"] == ps.FRANKOT_METHOD)]["rmse_nm_mean"].item()
         vendor = s[(s["sample"] == sample) & (s["method"] == "Vendor BSD shape-from-shading (2-parameter)")]["rmse_nm_mean"].item()
-        assert vendor < ours
-    verdicts = {v["sample"]: v["verdict"] for v in ps_out["verdicts"]}
-    assert verdicts["Polymer"].startswith("not reliable")
+        assert vendor < old
 
 
 @pytest.mark.data
@@ -97,6 +149,9 @@ def test_afm_retrace_sets_the_repeatability_ceiling(ps_out):
 def test_surface_metrology_runs_on_all_three_samples(catalog, ps_out):
     t = sm.run_all(catalog, ps_out["samples"])
     assert set(t["sample"]) == {"Brass", "Polymer", "Wire"}
+    assert "Wire" not in ps_out["samples"]
+    ours = t[t["source"].str.contains("annular")]
+    assert set(ours["sample"]) == {"Brass", "Polymer"}
     assert np.isfinite(t[["bow_nm", "warp_pv_nm", "Sa_nm", "Sq_nm", "Sz_nm"]].to_numpy()).all()
     acquired = t[t["source"].str.contains("acquired")].iloc[0]
     assert abs(acquired["tilt_x_urad"]) > 1000

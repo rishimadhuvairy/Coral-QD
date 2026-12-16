@@ -1,31 +1,47 @@
 """Surface height from the four BSD quadrants, validated against AFM with spatial blocks.
 
-Physics model (Lambertian-like 4-quadrant BSD):
+The shipping reconstruction uses the annular four-quadrant detector, not a free
+choice of axis pairs:
 
-* composition contrast  C = mean of the four quadrants (each normalized by its median)
-* surface slopes        p, q = differences of opposite quadrants divided by their sum
-* height                z = gain * FrankotChellappa(p, q) + offset
+* Each quadrant is dark-subtracted by the stored detector offset, then divided
+  by its own median so the four gains match.
+* The stored azimuths put the quadrants on the diagonals (NW 45°, SW 135°,
+  NE 225°, SE 315°). Image X slope is the diagonal contrast
+  (NE + SW - NW - SE) / sum. Image Y slope is the east-west contrast with the
+  sign flipped, because the TIFF origin is the upper left and row increases
+  opposite the detector +Y.
+* Those slopes are integrated with an even extension of Frankot-Chellappa so
+  the surface is not forced to be periodic. A periodic integral of the brass
+  inclusion invents an opposite bowl in the flat half of the field.
+* On each training block, a gain and a quadratic form are fit to AFM. The
+  quadratic is the low-frequency term the slope integral does not determine.
+  If that block's correlation with AFM is below 0.20, the block has not
+  identified a scale (the brass bottom half is nearly flat) and the gain stays
+  the geometric lever arm of the annulus: pixel pitch times R_c / H, where
+  R_c is the area centroid of the ring between the stored inner and outer
+  radii and H is the stored detector height.
 
-Only two numbers are fitted per sample: ``gain`` and ``offset``. The detector
-geometry (which quadrant pair maps to image X and the sign of Y) is a discrete
-choice among eight candidates, picked on the training block only.
+The two-parameter Frankot-Chellappa map (eight axis conventions, one gain and
+one offset) is still scored on the same folds. It is the baseline that does
+not agree with AFM. It is not the map this module returns.
 
-Validation never mixes neighbouring pixels between train and test. The AFM overlap
-is cut into left/right halves and top/bottom halves (four folds); each fold trains
-on one half and tests on the other. Both maps are plane-levelled on their own block
-before comparison, so the score measures shape, not tilt.
+Validation never mixes neighbouring pixels between train and test. The AFM
+overlap is cut into left/right halves and top/bottom halves; each fold trains
+on one half and tests on the other. Both maps are plane-levelled on the test
+block before comparison, so the score measures shape, not tilt.
 
-Benchmarks on the same folds: the vendor's saved BSD shape-from-shading height
-(raw, in um, and with the same 2-parameter calibration) and a flat surface.
+Wire has no four-quadrant BSD. This module does not invent one.
 
-Heights are comparative, not certified: the organizers state that reconstructed
+Heights are comparative, not certified. The organizers state that reconstructed
 topography is "comparative data, not certified height standards". AFM is the
-reference here, not ground truth in a metrology-standard sense.
+reference for this comparison, not a certified height standard.
 """
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
@@ -36,6 +52,13 @@ from src.ingest import CalibratedChannel
 GEOMETRIES = [(layout, swap, sign) for layout in ("pairs", "axes") for swap in (False, True) for sign in (1, -1)]
 LAMBDA = 1e-4
 DOWNSAMPLE = 2
+# A training block below this correlation has not shown the AFM shape, so it
+# cannot identify a height scale. Same numerical bar the registration uses for
+# "there is no match", applied here to shape agreement rather than to NCC.
+SCALE_R_MIN = 0.20
+HEIGHT_CLAIM = "comparative, not a certified height standard"
+ANNULAR_METHOD = "BSD annular integral (comparative)"
+FRANKOT_METHOD = "BSD Frankot-Chellappa (2-parameter)"
 
 SAMPLES = {
     "Brass": {"scene": "brass_main", "quads": {"NE": "bsd_NE", "NW": "bsd_NW", "SE": "bsd_SE", "SW": "bsd_SW"},
@@ -58,6 +81,10 @@ def bsd_signals(quads: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
         "pairs_x": (q["NE"] - q["SW"]) / total, "pairs_y": (q["SE"] - q["NW"]) / total,
         "axes_x": ((q["NE"] + q["SE"]) - (q["NW"] + q["SW"])) / total,
         "axes_y": ((q["SE"] + q["SW"]) - (q["NE"] + q["NW"])) / total,
+        # Diagonal and east-west contrasts. cross_y is already in image-row
+        # coordinates (upper-left origin: row increases opposite detector +Y).
+        "cross_x": (q["NE"] + q["SW"] - q["NW"] - q["SE"]) / total,
+        "cross_y": (q["NW"] + q["SW"] - q["NE"] - q["SE"]) / total,
     }
 
 
@@ -67,6 +94,11 @@ def slopes(signals: dict[str, np.ndarray], geometry: tuple[str, bool, int]) -> t
     if swap:
         p, q = q, p
     return p, sign * q
+
+
+def physical_slopes(signals: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """Image-column and image-row slopes from the annular quadrant azimuths."""
+    return signals["cross_x"], signals["cross_y"]
 
 
 def frankot_chellappa(p: np.ndarray, q: np.ndarray, lam: float = LAMBDA) -> np.ndarray:
@@ -80,6 +112,23 @@ def frankot_chellappa(p: np.ndarray, q: np.ndarray, lam: float = LAMBDA) -> np.n
     Z = (-1j * U * np.fft.fft2(p) - 1j * V * np.fft.fft2(q)) / denom
     Z[0, 0] = 0.0
     return np.real(np.fft.ifft2(Z))
+
+
+def integrate_slopes(p: np.ndarray, q: np.ndarray, lam: float = 0.0) -> np.ndarray:
+    """Integrate slopes without forcing the surface to be periodic.
+
+    p is reflected as an odd function in x and q as an odd function in y, then
+    Frankot-Chellappa runs on the doubled array. The extension is even in the
+    height, which is the boundary a real AFM overlap has. Cropping back removes
+    the mirror. A periodic integral of a one-sided bump builds a compensating
+    bowl on the other side; this extension does not.
+    """
+    p = np.asarray(p, np.float64)
+    q = np.asarray(q, np.float64)
+    ny, nx = p.shape
+    P = np.block([[p, -p[:, ::-1]], [p[::-1, :], -p[::-1, ::-1]]])
+    Q = np.block([[q, q[:, ::-1]], [-q[::-1, :], -q[::-1, ::-1]]])
+    return frankot_chellappa(P, Q, lam=lam)[:ny, :nx]
 
 
 def plane_level(z: np.ndarray, mask: np.ndarray) -> np.ndarray:
@@ -118,6 +167,86 @@ def spatial_folds(valid: np.ndarray) -> list[tuple[str, np.ndarray, np.ndarray]]
             ("train_top_test_bottom", top, bottom), ("train_bottom_test_top", bottom, top)]
 
 
+def _form_design(rec: np.ndarray) -> list[np.ndarray]:
+    """Integrated slope, constant, tilt and quadratic, coordinates scaled to the frame."""
+    ny, nx = rec.shape
+    yy, xx = np.mgrid[0:ny, 0:nx].astype(np.float64)
+    xx = (xx - (nx - 1) / 2) / ((nx - 1) / 2)
+    yy = (yy - (ny - 1) / 2) / ((ny - 1) / 2)
+    return [rec, np.ones_like(rec), xx, yy, xx * xx, yy * yy, xx * yy]
+
+
+def calibrate_height(rec: np.ndarray, ref: np.ndarray, mask: np.ndarray, gain_prior: float,
+                     r_min: float = SCALE_R_MIN) -> tuple[np.ndarray, float, str]:
+    """Gain plus quadratic form on ``mask``.
+
+    Returns (height_um, gain, source). ``source`` is ``afm`` when the block
+    correlates with the reference, and ``geometric`` when it does not: the gain
+    is then the annulus lever arm and only the quadratic is fit.
+    """
+    cols = _form_design(np.asarray(rec, np.float64))
+    ref64 = np.asarray(ref, np.float64)
+    if abs(score(rec, ref, mask)["pearson_r"]) < r_min:
+        base = cols[1:]
+        target = ref64 - gain_prior * cols[0]
+        design = np.stack([c[mask] for c in base], axis=1)
+        coef, *_ = np.linalg.lstsq(design, target[mask], rcond=None)
+        pred = gain_prior * cols[0] + sum(float(c) * t for c, t in zip(coef, base))
+        return pred, float(gain_prior), "geometric"
+    design = np.stack([c[mask] for c in cols], axis=1)
+    coef, *_ = np.linalg.lstsq(design, ref64[mask], rcond=None)
+    pred = sum(float(c) * t for c, t in zip(coef, cols))
+    return pred, float(coef[0]), "afm"
+
+
+def annulus_area_centroid_radius(inner_mm: float, outer_mm: float) -> float:
+    """Radius of the area centroid of an annulus, in the same units as the radii."""
+    return (2.0 / 3.0) * (outer_mm ** 3 - inner_mm ** 3) / (outer_mm ** 2 - inner_mm ** 2)
+
+
+def geometric_height_gain(pitch_um: float, inner_mm: float, outer_mm: float, height_mm: float) -> float:
+    """Micrometres of height per pixel of integrated unit contrast.
+
+    The area centroid of the annulus lies at R_c. A unit of normalized quadrant
+    contrast corresponds to a slope R_c / H for this detector. Multiplying by
+    the pixel pitch converts that slope into height per pixel, which is the
+    unit the slope integral is in.
+    """
+    return float(pitch_um * annulus_area_centroid_radius(inner_mm, outer_mm) / height_mm)
+
+
+def detector_parameters(channel: CalibratedChannel) -> dict[str, float]:
+    """Shape-from-shading processor settings stored in the channel sidecar.
+
+    Both the brass and polymer pipelines record the same annulus: height 2.8 mm,
+    inner radius 3 mm, outer radius 9.35 mm, signal offset 0.048. Those values
+    are the fallback if a sidecar has no pipeline string.
+    """
+    meta = json.loads(Path(channel.sidecar_path).read_text())
+    frame = meta.get("frame_info") or meta.get("source_frame_info") or {}
+    params: dict = {}
+    raw = frame.get("pipeline_string")
+    if raw:
+        pipe = json.loads(raw)
+        for comp in pipe.get("components", []):
+            if isinstance(comp, str):
+                comp = json.loads(comp)
+            if comp.get("componentName") == "Shape From Shading Height":
+                params = comp.get("componentParameters") or {}
+                break
+
+    def num(key: str, default: float) -> float:
+        value = params.get(key, default)
+        return float(default if value is None else value)
+
+    return {
+        "height_mm": num("Detector Height Offset", 2.8),
+        "inner_mm": num("Detector Inner Radius", 3.0),
+        "outer_mm": num("Detector Outer Radius", 9.35),
+        "signal_offset": num("Detector Signal Offset", 0.048),
+    }
+
+
 @dataclass
 class SampleData:
     sample: str
@@ -129,6 +258,7 @@ class SampleData:
     sfs: np.ndarray
     valid: np.ndarray
     registration: register.RegistrationResult
+    gain_prior: float
 
 
 def _downsample(a: np.ndarray, k: int) -> np.ndarray:
@@ -136,8 +266,14 @@ def _downsample(a: np.ndarray, k: int) -> np.ndarray:
         return a
     ny, nx = (a.shape[0] // k) * k, (a.shape[1] // k) * k
     b = a[:ny, :nx].reshape(ny // k, k, nx // k, k)
-    with np.errstate(invalid="ignore"):
-        return np.nanmean(np.nanmean(b, axis=3), axis=1) if np.isnan(b).any() else b.mean(axis=(1, 3))
+    if not np.isnan(b).any():
+        return b.mean(axis=(1, 3))
+    # Bins that fall entirely outside the warped field are empty. nanmean warns;
+    # the empty result is the correct NaN.
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return np.nanmean(np.nanmean(b, axis=3), axis=1)
 
 
 def load_sample(sample: str, catalog: list[CalibratedChannel] | None = None, k: int = DOWNSAMPLE) -> SampleData:
@@ -146,7 +282,8 @@ def load_sample(sample: str, catalog: list[CalibratedChannel] | None = None, k: 
     catalog = catalog if catalog is not None else ingest.load_catalog()
     cfg = SAMPLES[sample]
     grid = ingest.find(catalog, cfg["scene"], cfg["sfs"])
-    quads = {q: ingest.find(catalog, cfg["scene"], n).load() for q, n in cfg["quads"].items()}
+    det = detector_parameters(grid)
+    quads_full = {q: ingest.find(catalog, cfg["scene"], n).load() for q, n in cfg["quads"].items()}
     spec = next(p for p in register.PAIRS if p.pair_id == cfg["afm_pair"])
     reg = register.run_pair(spec, catalog)
     afm = register.warp_to_fixed(reg, grid, ingest.find(catalog, *spec.moving))
@@ -156,64 +293,99 @@ def load_sample(sample: str, catalog: list[CalibratedChannel] | None = None, k: 
         reg_rt = register.run_pair(spec_rt, catalog)
         afm_rt = register.warp_to_fixed(reg_rt, grid, ingest.find(catalog, *spec_rt.moving))
     quad_nan = np.zeros(grid.shape_yx, bool)
-    for v in quads.values():
+    for v in quads_full.values():
         quad_nan |= ~np.isfinite(v)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        signals = {key: _downsample(val, k) for key, val in bsd_signals(quads).items()}
+        # Dark-subtract after the same binning as the AFM comparison. Doing it
+        # on the full frame and then binning the ratios is a different filter.
+        quads = {q: np.clip(_downsample(_fill(v), k) - det["signal_offset"], 0.0, None) for q, v in quads_full.items()}
+        signals = bsd_signals(quads)
         afm_d = _downsample(afm, k)
         afm_rt_d = _downsample(afm_rt, k) if afm_rt is not None else None
         sfs = _downsample(grid.load(), k)
         bad = _downsample(quad_nan.astype(float), k) > 0
     valid = np.isfinite(afm_d) & np.isfinite(sfs) & ~bad
     valid = ndimage.binary_erosion(valid, iterations=3)
-    return SampleData(sample, grid, grid.um_per_px_x * k, signals, afm_d, afm_rt_d, _fill(sfs), valid, reg)
+    gain_prior = geometric_height_gain(grid.um_per_px_x * k, det["inner_mm"], det["outer_mm"], det["height_mm"])
+    return SampleData(sample, grid, grid.um_per_px_x * k, signals, afm_d, afm_rt_d, _fill(sfs), valid, reg, gain_prior)
+
+
+def _sigma_map(relief: np.ndarray, valid: np.ndarray, gains: list[float], residuals: list[np.ndarray],
+               masks: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, float]:
+    """Per-pixel uncertainty scaled so about 95% of spatial-block residuals fall inside 1.96 sigma.
+
+    ``relief`` is the integrated contrast, in the units the gain multiplies.
+    The map grows where that contrast leaves its median, because a gain error
+    moves those pixels the most. One scale, read from the hold-out residuals,
+    puts 95% of those residuals inside 1.96 sigma.
+    """
+    gain_sd = float(np.std(gains, ddof=1)) if len(gains) > 1 else 0.0
+    contrast = relief - np.nanmedian(relief[valid])
+    raw = np.sqrt(np.nanmean(np.concatenate([r ** 2 for r in residuals])) + (gain_sd * contrast) ** 2)
+    raw = np.maximum(raw, 1e-9)
+    ratio = np.concatenate([np.abs(r) / raw[m] for r, m in zip(residuals, masks)])
+    scale = float(np.percentile(ratio, 95) / 1.96)
+    sigma = scale * raw
+    oof = np.full(relief.shape, np.nan)
+    for resid, mask in zip(residuals, masks):
+        # Left/right and top/bottom each cover the overlap. Keep the later
+        # vertical-split residual where both exist; coverage uses every residual.
+        oof[mask] = resid
+    within = np.concatenate([np.abs(r) <= 1.96 * sigma[m] for r, m in zip(residuals, masks)])
+    return sigma, oof, float(within.mean()) if within.size else float("nan")
 
 
 def evaluate(data: SampleData) -> dict:
-    """4-fold spatial-block validation of BSD-FC, vendor SFS and a flat surface against AFM."""
+    """Spatial-block validation of the annular integral, the old Frankot-Chellappa map, vendor SFS and a flat surface."""
     afm = _fill(data.afm)
+    p, q = physical_slopes(data.signals)
+    relief = integrate_slopes(p, q)
     fc_by_geom = {g: frankot_chellappa(*slopes(data.signals, g)) for g in GEOMETRIES}
-    rows, gains, geoms = [], [], []
-    oof = np.full(afm.shape, np.nan)
+    rows, gains = [], []
+    residuals, res_masks = [], []
     for fold, train, test in spatial_folds(data.valid):
+        pred, gain, source = calibrate_height(relief, afm, train, data.gain_prior)
+        gains.append(gain)
+        leveled = (plane_level(pred, test) - plane_level(afm, test))[test]
+        residuals.append(leveled)
+        res_masks.append(test)
+        rows.append({"sample": data.sample, "fold": fold, "method": ANNULAR_METHOD,
+                     "geometry": "cross/UL-origin/area-centroid", "gain": gain, "gain_source": source,
+                     **score(pred, afm, test)})
         best = max(GEOMETRIES, key=lambda g: score(fc_by_geom[g], afm, train)["pearson_r"])
-        gain, offset = fit_gain(fc_by_geom[best], afm, train)
-        pred = gain * fc_by_geom[best] + offset
-        gains.append(gain); geoms.append(best)
-        if fold.startswith("train_left") or fold.startswith("train_right"):
-            oof[test] = (plane_level(pred, test) - plane_level(afm, test))[test]
-        rows.append({"sample": data.sample, "fold": fold, "method": "BSD Frankot-Chellappa (2-parameter)",
-                     "geometry": f"{best[0]}/swap={best[1]}/sign={best[2]}", "gain": gain, **score(pred, afm, test)})
+        fc_gain, fc_offset = fit_gain(fc_by_geom[best], afm, train)
+        fc_pred = fc_gain * fc_by_geom[best] + fc_offset
+        rows.append({"sample": data.sample, "fold": fold, "method": FRANKOT_METHOD,
+                     "geometry": f"{best[0]}/swap={best[1]}/sign={best[2]}", "gain": fc_gain, "gain_source": "afm",
+                     **score(fc_pred, afm, test)})
         sg, so = fit_gain(data.sfs, afm, train)
         rows.append({"sample": data.sample, "fold": fold, "method": "Vendor BSD shape-from-shading (raw um)",
-                     "geometry": "", "gain": 1.0, **score(data.sfs, afm, test)})
+                     "geometry": "", "gain": 1.0, "gain_source": "", **score(data.sfs, afm, test)})
         rows.append({"sample": data.sample, "fold": fold, "method": "Vendor BSD shape-from-shading (2-parameter)",
-                     "geometry": "", "gain": sg, **score(sg * data.sfs + so, afm, test)})
+                     "geometry": "", "gain": sg, "gain_source": "afm", **score(sg * data.sfs + so, afm, test)})
         rows.append({"sample": data.sample, "fold": fold, "method": "Flat surface (baseline)",
-                     "geometry": "", "gain": 0.0, **score(np.zeros_like(afm), afm, test)})
+                     "geometry": "", "gain": 0.0, "gain_source": "", **score(np.zeros_like(afm), afm, test)})
         if data.afm_retrace is not None:
             rows.append({"sample": data.sample, "fold": fold, "method": "AFM retrace (instrument repeatability)",
-                         "geometry": "", "gain": 1.0, **score(_fill(data.afm_retrace), afm, test)})
+                         "geometry": "", "gain": 1.0, "gain_source": "", **score(_fill(data.afm_retrace), afm, test)})
 
-    final_geom = max(set(geoms), key=geoms.count)
-    full_gain, full_offset = fit_gain(fc_by_geom[final_geom], afm, data.valid)
-    height = full_gain * fc_by_geom[final_geom] + full_offset
-    gain_sd = float(np.std(gains, ddof=1))
-    resid_rms = float(np.sqrt(np.nanmean(oof ** 2)))
-    sigma_map = np.sqrt((gain_sd * (fc_by_geom[final_geom] - np.median(fc_by_geom[final_geom]))) ** 2 + resid_rms ** 2)
-    within = np.abs(oof[np.isfinite(oof)]) <= 1.96 * sigma_map[np.isfinite(oof)]
+    height, full_gain, full_source = calibrate_height(relief, afm, data.valid, data.gain_prior)
+    sigma, oof, coverage = _sigma_map(relief, data.valid, gains, residuals, res_masks)
     return {
         "rows": rows,
         "height_um": height,
-        "sigma_z_um": sigma_map,
+        "sigma_z_um": sigma,
         "oof_residual_um": oof,
-        "geometry": final_geom,
+        "geometry": ("cross", "UL-origin", "area-centroid"),
         "gain": full_gain,
-        "gain_sd": gain_sd,
-        "coverage_95": float(within.mean()) if within.size else float("nan"),
+        "gain_source": full_source,
+        "gain_prior": data.gain_prior,
+        "gain_sd": float(np.std(gains, ddof=1)),
+        "coverage_95": coverage,
         "valid": data.valid,
         "composition": data.signals["composition"],
+        "height_claim": HEIGHT_CLAIM,
     }
 
 
@@ -247,10 +419,12 @@ def run_all(catalog=None, out_dir=None) -> dict:
     summary = summary.reset_index()
     verdicts = []
     for sample, ev in results.items():
-        row = summary[(summary["sample"] == sample) & summary["method"].str.startswith("BSD Frankot")].iloc[0]
-        verdicts.append({"sample": sample, "geometry": "/".join(map(str, ev["geometry"])), "gain": ev["gain"],
+        row = summary[(summary["sample"] == sample) & (summary["method"] == ANNULAR_METHOD)].iloc[0]
+        verdicts.append({"sample": sample, "geometry": "/".join(ev["geometry"]), "gain": ev["gain"],
+                         "gain_source": ev["gain_source"], "gain_prior": ev["gain_prior"],
                          "gain_sd": ev["gain_sd"], "coverage_95": ev["coverage_95"],
                          "median_sigma_z_nm": 1000 * float(np.median(ev["sigma_z_um"][ev["valid"]])),
+                         "height_claim": ev["height_claim"],
                          "verdict": reliability_verdict({"pearson_r": row["pearson_r_mean"], "skill": row["skill_mean"]})})
     if out_dir is not None:
         out_dir = Path(out_dir)

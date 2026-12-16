@@ -167,7 +167,7 @@ def run_all(catalog=None, ps_results: dict | None = None, out_dir=None, lc_um: f
     if ps_results:
         for sample, ev in ps_results.items():
             z = np.where(ev["valid"], ev["height_um"], np.nan)
-            rows.append({"sample": sample, "source": "Coral-QD BSD Frankot-Chellappa (2-parameter)",
+            rows.append({"sample": sample, "source": "Coral-QD BSD annular integral (comparative)",
                          "channel_id": f"derived/{sample}/bsd_fc", "L_filter_um": lc_um,
                          **measure(_crop_finite(z), ev["data"].pitch_um, lc_um)})
     table = pd.DataFrame(rows)
