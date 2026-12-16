@@ -1,0 +1,17 @@
+registration,damping,quadrants,fold,rmse_nm
+stage prior,0.0,all four,train_left_test_right,6.585
+stage prior,0.0,all four,train_right_test_left,45.237
+stage prior,0.0,NE and SW only,train_left_test_right,5.956
+stage prior,0.0,NE and SW only,train_right_test_left,45.285
+stage prior,0.001,all four,train_left_test_right,7.058
+stage prior,0.001,all four,train_right_test_left,45.238
+stage prior,0.001,NE and SW only,train_left_test_right,6.076
+stage prior,0.001,NE and SW only,train_right_test_left,45.287
+registered,0.0,all four,train_left_test_right,30.681
+registered,0.0,all four,train_right_test_left,21.175
+registered,0.0,NE and SW only,train_left_test_right,38.626
+registered,0.0,NE and SW only,train_right_test_left,21.315
+registered,0.001,all four,train_left_test_right,28.395
+registered,0.001,all four,train_right_test_left,19.891
+registered,0.001,NE and SW only,train_left_test_right,37.7
+registered,0.001,NE and SW only,train_right_test_left,21.117

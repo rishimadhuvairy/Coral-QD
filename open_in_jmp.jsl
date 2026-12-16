@@ -1,0 +1,18 @@
+// Coral-QD: open the metrology tables in JMP.
+// Run from this directory: File > Open > open_in_jmp.jsl
+// The comparison limit of 50 nm is a reporting choice, not a certified tolerance.
+
+here = Get Default Directory();
+grr = Open(here || "outputs/stats/gage_measurements.csv");
+grr << Variability Chart(Y(:Sq_nm), X(:part), Grouping(:method), Std Dev Chart(1));
+grr << Distribution(Continuous Distribution(Column(:Sq_nm), Process Capability(USL(50))));
+
+doe = Open(here || "outputs/stats/factorial_runs.csv");
+Fit Model(
+    Y(:rmse_nm),
+    Effects(:registration, :damping, :quadrants,
+            :registration * :damping, :registration * :quadrants, :damping * :quadrants),
+    Personality("Standard Least Squares"),
+    Emphasis("Effect Leverage"),
+    Run
+);
