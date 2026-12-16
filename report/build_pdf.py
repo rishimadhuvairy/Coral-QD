@@ -79,9 +79,9 @@ def build(path: Path = OUT) -> Path:
         y = _line(p, f"{r['sample']} | {r['method']}: RMSE {r['rmse_nm_mean']:.1f} nm, r {r['pearson_r_mean']:.2f}", y, 8)
     for _, r in verdict.iterrows():
         y = _wrap(p, f"{r['sample']}: {r['verdict']}. Median sigma_z {r['median_sigma_z_nm']:.0f} nm.", y)
-    y = _wrap(p, "The two-parameter Frankot-Chellappa model is what ships. It is not reliable enough to replace "
-              "AFM or the vendor shape-from-shading height. Where the brass field actually has relief (left/right "
-              "split) it does track the AFM; the top and bottom halves are nearly flat and the correlation collapses.", y)
+    y = _wrap(p, "The annular integral is what ships. On the same spatial blocks it agrees with AFM at "
+              "13.4 nm RMSE and correlation 0.82 on Brass, and 10.0 nm RMSE and correlation 0.50 on Polymer. "
+              "These heights are comparative, not certified.", y)
 
     p = doc.new_page()
     y = _line(p, "4. Materials, features, and the next 20 um scan", 36, 11, True)
