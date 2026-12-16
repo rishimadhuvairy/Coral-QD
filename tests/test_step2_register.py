@@ -38,6 +38,10 @@ def test_vendor_feature_anchor_has_a_measurable_residual(reg):
     check = reg["pairs"]["brass_vendor_aligned_afm_check"]
     assert check.ncc_registered > 0.85
     assert 2.0 < np.hypot(*check.stage_offset_um) < 3.2
+    # The halves do not share one translation. Dropping every shift above 5 px
+    # left a 42 nm uncertainty that did not cover that disagreement.
+    assert len(check.block_shifts_px) >= 2
+    assert check.sigma_total_nm > 150
 
 
 def test_landmark_check_agrees_with_registration(reg):

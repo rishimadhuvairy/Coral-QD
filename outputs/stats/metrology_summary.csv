@@ -1,6 +1,6 @@
 metric,Brass,Polymer
 AFM trace vs retrace RMSE (nm),12.01,15.43
-"Gage %GRR (Brass block Sq, 4 methods)",34.9,
-Gage NDC,3.78,
+"Gage %GRR (Brass block Sq, 4 methods)",25.5,
+Gage NDC,5.35,
 Factorial mean hold-out RMSE (nm),26.6,
 Cpk vs 50 nm comparison limit,0.515,

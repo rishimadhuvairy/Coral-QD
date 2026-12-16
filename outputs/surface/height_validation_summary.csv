@@ -1,10 +1,12 @@
 sample,method,rmse_nm_mean,rmse_nm_std,flat_rmse_nm_mean,flat_rmse_nm_std,pearson_r_mean,pearson_r_std,skill_mean,skill_std
 Brass,AFM retrace (instrument repeatability),8.8108,2.8134,32.4882,20.5989,0.8569,0.2312,0.5958,0.3317
-Brass,BSD Frankot-Chellappa (2-parameter),31.3436,24.1268,32.4882,20.5989,0.0969,0.7388,-0.0319,0.36
+Brass,BSD Frankot-Chellappa (2-parameter),31.3486,24.2117,32.4882,20.5989,0.0965,0.7389,-0.0308,0.3598
+Brass,BSD annular integral (comparative),13.3969,4.6713,32.4882,20.5989,0.8183,0.2304,0.4554,0.2936
 Brass,Flat surface (baseline),32.4882,20.5989,32.4882,20.5989,0.0,0.0,0.0,0.0
 Brass,Vendor BSD shape-from-shading (2-parameter),14.5771,7.1327,32.4882,20.5989,0.8044,0.2496,0.4497,0.2505
 Brass,Vendor BSD shape-from-shading (raw um),20.0338,9.3414,32.4882,20.5989,0.8044,0.2496,0.2773,0.2291
-Polymer,BSD Frankot-Chellappa (2-parameter),11.1466,2.9348,11.3637,3.5937,0.3471,0.223,0.0014,0.0907
+Polymer,BSD Frankot-Chellappa (2-parameter),11.1376,2.9418,11.3637,3.5937,0.3474,0.2241,0.0026,0.0894
+Polymer,BSD annular integral (comparative),9.9965,2.4913,11.3637,3.5937,0.5031,0.1822,0.0977,0.1198
 Polymer,Flat surface (baseline),11.3637,3.5937,11.3637,3.5937,0.0,0.0,0.0,0.0
 Polymer,Vendor BSD shape-from-shading (2-parameter),10.0489,2.5638,11.3637,3.5937,0.4987,0.1796,0.0944,0.1148
 Polymer,Vendor BSD shape-from-shading (raw um),9.6425,2.1274,11.3637,3.5937,0.4987,0.1796,0.1217,0.1461

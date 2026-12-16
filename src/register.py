@@ -172,7 +172,15 @@ def _half_block_estimates(fa: np.ndarray, mb: np.ndarray, joint: np.ndarray) -> 
         if jm.mean() < 0.3 or min(jm.shape) < 16:
             continue
         est = ecc_translation(fa[ys, xs], mb[ys, xs], jm)
-        if est is not None and abs(est[0]) < 5 and abs(est[1]) < 5:
+        # Shifts of a few pixels are the local refinement and always count.
+        # Larger shifts count only when ECC still locks (correlation at least
+        # 0.55): that is real distortion, and it belongs in the uncertainty.
+        # A runaway lock does not. One broad-area polymer half ran off by 8 um.
+        if est is None:
+            continue
+        small = abs(est[0]) < 5 and abs(est[1]) < 5
+        locked = max(abs(est[0]), abs(est[1])) < 16 and est[2] >= 0.55
+        if small or locked:
             out.append((est[0], est[1]))
     return out
 

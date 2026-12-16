@@ -9,5 +9,5 @@ Polymer,FIRE-mode topography trace,polymer_fine/fire_topography_trace_processed,
 Polymer,Vendor BSD shape-from-shading,polymer_fine/bsd_height_shape_from_shading,5.0,40.04,40.04,-167.3605,-73.1281,-16.167,240.6056,18.4885,24.3434,3.7112,7.868,172.4264,34.5993,207.0257,5.7405,61.9864
 Polymer,"AFM trace, broad area",polymer_broad/afm_topography_trace,5.0,22.04,44.0874,0.0,-0.0,-59.6889,427.9394,0.7772,inf,8.5874,13.9768,141.8932,91.2379,233.1311,1.7403,14.1622
 Wire,"AFM retrace, 20 um field",wire_60um/afm_topography_retrace_20um_500px,5.0,20.04,40.0802,-0.0,0.0,198.8537,776.7014,-0.5741,inf,49.3534,63.902,195.8013,434.2587,630.06,-1.0925,4.9761
-Brass,Coral-QD BSD Frankot-Chellappa (2-parameter),derived/Brass/bsd_fc,5.0,22.65,55.7934,-81.6769,1519.7432,64.0157,304.0485,8.7453,-2.2,4.2249,11.2312,160.2438,105.7962,266.04,-0.6885,39.8154
-Polymer,Coral-QD BSD Frankot-Chellappa (2-parameter),derived/Polymer/bsd_fc,5.0,21.62,80.0801,38.1967,388.437,3.4613,80.1378,-958.7003,-12.6706,2.3498,4.0116,52.2712,28.6446,80.9158,3.2532,30.1108
+Brass,Coral-QD BSD annular integral (comparative),derived/Brass/bsd_fc,5.0,22.65,55.7934,234.5261,86.8408,55.7274,409.3756,1.4404,-42.5498,4.9686,13.8779,102.3503,182.8674,285.2177,-4.5934,51.4381
+Polymer,Coral-QD BSD annular integral (comparative),derived/Polymer/bsd_fc,5.0,21.62,80.0801,18.213,3.4703,-3.1676,115.3922,87.8455,1455.677,3.0332,5.9282,90.1386,18.1412,108.2799,5.1481,48.262
