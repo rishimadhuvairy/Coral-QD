@@ -1,0 +1,3 @@
+pair_id,landmark,landmark_offset_dx_um,landmark_offset_dy_um,registered_dx_um,registered_dy_um,disagreement_um,sem_centroid_spread_um
+brass_afm_trace_to_sem,elongated inclusion centroid,9.702363714200942,-5.265546681532726,10.83837891644857,-6.277228867040059,1.5211940652693252,1.423678681676762
+brass_eds_cu_to_sem,elongated inclusion centroid,3.9368349556223166,2.142265467498305,4.513932769218187,1.8028622678156647,0.6695046067145085,1.423678681676762

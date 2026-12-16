@@ -1,0 +1,6 @@
+sample,comparison,n_pixels,rmse_nm,median_abs_nm,p95_abs_nm
+Brass,trace vs retrace,250000,12.01,5.22,16.33
+Brass,acquired vs processed,250000,35.26,24.98,61.25
+Polymer,trace vs retrace,250000,15.43,3.98,29.92
+Polymer,FIRE topography trace vs retrace,250000,4.88,1.89,6.67
+Polymer,"trace vs retrace, broad area",250000,5.23,2.78,10.73

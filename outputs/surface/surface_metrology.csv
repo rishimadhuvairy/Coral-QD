@@ -1,0 +1,13 @@
+sample,source,channel_id,L_filter_um,field_um,pitch_nm,tilt_x_urad,tilt_y_urad,bow_nm,warp_pv_nm,Rx_mm,Ry_mm,Sa_nm,Sq_nm,Sp_nm,Sv_nm,Sz_nm,Ssk,Sku
+Brass,AFM trace (processed),brass_main/afm_height_trace_processed,5.0,24.1,48.19,-0.0,0.0,18.8026,521.9611,1.6047,inf,7.0217,16.5744,101.6922,233.6233,335.3156,-4.338,51.3772
+Brass,AFM retrace (processed),brass_main/afm_height_retrace_processed,5.0,24.1,48.19,-0.0,-0.0,26.1112,493.2768,2.7656,inf,6.5373,14.6137,93.5306,192.8683,286.3989,-4.0002,42.0186
+Brass,"AFM trace (acquired, unlevelled)",brass_main/afm_height_trace_acquired,5.0,24.1,48.19,-19100.2861,-3258.969,67.7014,577.9,1.6047,-0.7172,8.036,18.0191,109.7728,266.9606,376.7333,-3.7101,38.7073
+Brass,Vendor BSD shape-from-shading,brass_main/height_shape_from_shading_processed,5.0,27.9,27.8967,389.4051,1147.0526,-5.2665,601.0862,2.0439,7.4425,6.2174,17.5723,85.582,295.9604,381.5424,-6.7007,81.5894
+Polymer,AFM trace (processed),polymer_fine/afm_topography_trace_processed,5.0,22.04,44.0874,-0.0,-0.0,-4.4483,259.531,45.0586,inf,6.1104,11.5852,167.5028,83.9584,251.4612,2.4297,26.8067
+Polymer,AFM retrace (processed),polymer_fine/afm_topography_retrace_processed,5.0,22.04,44.0874,0.0,0.0,1.6884,260.2516,-7.8917,inf,6.7695,12.8436,147.7222,102.5809,250.303,0.938,20.3164
+Polymer,FIRE-mode topography trace,polymer_fine/fire_topography_trace_processed,5.0,22.04,44.0874,0.0,-0.0,-6.9253,374.2483,-30.9922,inf,7.8905,17.2641,280.8422,69.1602,350.0024,5.3335,53.4587
+Polymer,Vendor BSD shape-from-shading,polymer_fine/bsd_height_shape_from_shading,5.0,40.04,40.04,-167.3605,-73.1281,-16.167,240.6056,18.4885,24.3434,3.7112,7.868,172.4264,34.5993,207.0257,5.7405,61.9864
+Polymer,"AFM trace, broad area",polymer_broad/afm_topography_trace,5.0,22.04,44.0874,0.0,-0.0,-59.6889,427.9394,0.7772,inf,8.5874,13.9768,141.8932,91.2379,233.1311,1.7403,14.1622
+Wire,"AFM retrace, 20 um field",wire_60um/afm_topography_retrace_20um_500px,5.0,20.04,40.0802,-0.0,0.0,198.8537,776.7014,-0.5741,inf,49.3534,63.902,195.8013,434.2587,630.06,-1.0925,4.9761
+Brass,Coral-QD BSD Frankot-Chellappa (2-parameter),derived/Brass/bsd_fc,5.0,22.65,55.7934,-81.6769,1519.7432,64.0157,304.0485,8.7453,-2.2,4.2249,11.2312,160.2438,105.7962,266.04,-0.6885,39.8154
+Polymer,Coral-QD BSD Frankot-Chellappa (2-parameter),derived/Polymer/bsd_fc,5.0,21.62,80.0801,38.1967,388.437,3.4613,80.1378,-958.7003,-12.6706,2.3498,4.0116,52.2712,28.6446,80.9158,3.2532,30.1108

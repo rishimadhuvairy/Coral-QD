@@ -1,0 +1,5 @@
+fixed_id,moving_id,hypothesis_width_um,best_ncc,found_offset_um,duplicate_ncc_20um_vs_60um_export,mislabeled_channel
+wire_60um/eds_Nb_60um_1000px,wire_60um/afm_topography_retrace_60um_500px,20.0,0.774146820789269,"(17.565, 17.668)",0.9770915049062713,wire_60um/afm_topography_retrace_60um_500px
+wire_60um/eds_Nb_60um_1000px,wire_60um/afm_topography_retrace_60um_500px,30.0,0.3685743917304706,"(20.816, 44.749)",0.9770915049062713,wire_60um/afm_topography_retrace_60um_500px
+wire_60um/eds_Nb_60um_1000px,wire_60um/afm_topography_retrace_60um_500px,40.0,0.22320685870411208,"(-18.277, 22.846)",0.9770915049062713,wire_60um/afm_topography_retrace_60um_500px
+wire_60um/eds_Nb_60um_1000px,wire_60um/afm_topography_retrace_60um_500px,60.0,0.14605374842841293,"(5.05, 20.583)",0.9770915049062713,wire_60um/afm_topography_retrace_60um_500px

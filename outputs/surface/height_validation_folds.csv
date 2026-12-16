@@ -1,0 +1,37 @@
+sample,fold,method,geometry,gain,rmse_nm,flat_rmse_nm,pearson_r,skill
+Brass,train_left_test_right,BSD Frankot-Chellappa (2-parameter),axes/swap=True/sign=-1,0.15294,29.18863,42.90124,0.76159,0.31963
+Brass,train_left_test_right,Vendor BSD shape-from-shading (raw um),,1.0,23.36672,42.90124,0.9368,0.45534
+Brass,train_left_test_right,Vendor BSD shape-from-shading (2-parameter),,0.58034,16.34623,42.90124,0.9368,0.61898
+Brass,train_left_test_right,Flat surface (baseline),,0.0,42.90124,42.90124,0.0,0.0
+Brass,train_left_test_right,AFM retrace (instrument repeatability),,1.0,9.91979,42.90124,0.97455,0.76878
+Brass,train_right_test_left,BSD Frankot-Chellappa (2-parameter),axes/swap=True/sign=-1,0.21009,20.22248,25.65764,0.66354,0.21183
+Brass,train_right_test_left,Vendor BSD shape-from-shading (raw um),,1.0,20.07513,25.65764,0.9016,0.21758
+Brass,train_right_test_left,Vendor BSD shape-from-shading (2-parameter),,0.69176,11.95427,25.65764,0.9016,0.53409
+Brass,train_right_test_left,Flat surface (baseline),,0.0,25.65764,25.65764,0.0,0.0
+Brass,train_right_test_left,AFM retrace (instrument repeatability),,1.0,6.62477,25.65764,0.96614,0.7418
+Brass,train_top_test_bottom,BSD Frankot-Chellappa (2-parameter),axes/swap=True/sign=-1,0.23591,10.32427,7.12319,-0.2777,-0.44939
+Brass,train_top_test_bottom,Vendor BSD shape-from-shading (raw um),,1.0,7.27915,7.12319,0.43121,-0.02189
+Brass,train_top_test_bottom,Vendor BSD shape-from-shading (2-parameter),,0.6837,6.57029,7.12319,0.43121,0.07762
+Brass,train_top_test_bottom,Flat surface (baseline),,0.0,7.12319,7.12319,0.0,0.0
+Brass,train_top_test_bottom,AFM retrace (instrument repeatability),,1.0,6.42029,7.12319,0.5101,0.09868
+Brass,train_bottom_test_top,BSD Frankot-Chellappa (2-parameter),axes/swap=True/sign=1,0.07967,65.63904,54.27055,-0.76003,-0.20948
+Brass,train_bottom_test_top,Vendor BSD shape-from-shading (raw um),,1.0,29.4142,54.27055,0.94792,0.45801
+Brass,train_bottom_test_top,Vendor BSD shape-from-shading (2-parameter),,0.47333,23.43769,54.27055,0.94792,0.56813
+Brass,train_bottom_test_top,Flat surface (baseline),,0.0,54.27055,54.27055,0.0,0.0
+Brass,train_bottom_test_top,AFM retrace (instrument repeatability),,1.0,12.27825,54.27055,0.97677,0.77376
+Polymer,train_left_test_right,BSD Frankot-Chellappa (2-parameter),axes/swap=True/sign=-1,0.09971,14.49094,15.22194,0.47874,0.04802
+Polymer,train_left_test_right,Vendor BSD shape-from-shading (raw um),,1.0,12.04079,15.22194,0.61209,0.20898
+Polymer,train_left_test_right,Vendor BSD shape-from-shading (2-parameter),,0.41504,13.16486,15.22194,0.61209,0.13514
+Polymer,train_left_test_right,Flat surface (baseline),,0.0,15.22194,15.22194,0.0,0.0
+Polymer,train_right_test_left,BSD Frankot-Chellappa (2-parameter),axes/swap=True/sign=-1,0.43119,7.33322,6.66966,0.14414,-0.09949
+Polymer,train_right_test_left,Vendor BSD shape-from-shading (raw um),,1.0,6.98045,6.66966,0.31093,-0.0466
+Polymer,train_right_test_left,Vendor BSD shape-from-shading (2-parameter),,0.97002,6.91907,6.66966,0.31093,-0.03739
+Polymer,train_right_test_left,Flat surface (baseline),,0.0,6.66966,6.66966,0.0,0.0
+Polymer,train_top_test_bottom,BSD Frankot-Chellappa (2-parameter),axes/swap=True/sign=-1,0.50067,11.41429,10.92277,0.17269,-0.045
+Polymer,train_top_test_bottom,Vendor BSD shape-from-shading (raw um),,1.0,10.36808,10.92277,0.38443,0.05078
+Polymer,train_top_test_bottom,Vendor BSD shape-from-shading (2-parameter),,1.00927,10.38251,10.92277,0.38443,0.04946
+Polymer,train_top_test_bottom,Flat surface (baseline),,0.0,10.92277,10.92277,0.0,0.0
+Polymer,train_bottom_test_top,BSD Frankot-Chellappa (2-parameter),axes/swap=True/sign=-1,0.16571,11.34786,12.64028,0.59267,0.10225
+Polymer,train_bottom_test_top,Vendor BSD shape-from-shading (raw um),,1.0,9.18076,12.64028,0.6874,0.27369
+Polymer,train_bottom_test_top,Vendor BSD shape-from-shading (2-parameter),,0.63506,9.72925,12.64028,0.6874,0.2303
+Polymer,train_bottom_test_top,Flat surface (baseline),,0.0,12.64028,12.64028,0.0,0.0

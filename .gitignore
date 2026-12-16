@@ -1,0 +1,26 @@
+# Quantum Design FusionScope package: internal review draft, not for redistribution.
+data/raw/
+data/archives/
+data/cache/
+*.zip
+*.fsexp
+*.tif
+*.tiff
+*.npy
+*.npz
+!outputs/**/*.npz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+__marimo__/
+
+# Large regenerated artifacts
+outputs/cache/

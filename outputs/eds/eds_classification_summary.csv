@@ -1,0 +1,7 @@
+field_id,sample,classes,eds_supported_split,bic_relative_gain,spatial_coherence,median_posterior,pixel_um,elements,notes
+brass_eds_40um,Brass,3,True,2.6441,0.8897,0.9993,1.3333,"Cu,Zn","18 binned pixels (32.0 um2) are in the lowest 2% of Cu+Zn counts. That is the inclusion/pit, and it holds too few counts to name chemically"
+polymer_eds_40um,Polymer,2,True,10.6672,0.9305,1.0,1.3333,"C,Si","Si substrate signal vs BSD domain contrast: r = -0.08; PS and LDPE are both hydrocarbons, so EDS cannot tell them apart"
+wire_eds_60um,Wire,5,True,10.5296,0.8356,0.9991,0.0601,"Cu,Nb,Sn,Ta",
+wire_eds_700um,Wire,5,True,4.3518,0.9492,1.0,0.7007,"C,N,O,Al,Si,Cu,Nb,Sn",pixels are 0.70 x 0.68 um: single filaments are not resolved
+wire_supp_eds_200um,Wire,5,True,0.4856,0.8793,0.984,0.5013,"C,O,Al,Si,Ti,Cu,Nb,Sn",frame saved with actual_num_lines=10 of 400; treated as a snapshot
+wire_supp_eds_440um,Wire,5,True,0.8389,0.9303,0.9953,1.1028,"C,O,Si,Cu,Nb,Sn",
