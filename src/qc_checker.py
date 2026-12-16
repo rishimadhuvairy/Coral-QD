@@ -17,6 +17,8 @@ Every channel gets one status, decided by rules applied in this order:
    deflection sensitivity says ``Calibrated: false`` is QUARANTINED. That covers
    Polymer FIRE stiffness, adhesion and error maps. FIRE topography is read from the
    Z scanner, not from deflection, so it is kept.
+10. Duplicate scans: two height exports of one sample holding the same scan under
+    different scan widths are flagged (the Wire "60 um" AFM file is the 20 um scan).
 
 Status precedence: FAIL > QUARANTINE > WARN > PASS. A quarantined channel stays
 viewable as relative contrast but is excluded from every quantitative number.
@@ -335,10 +337,41 @@ def check_channel(ch: CalibratedChannel, uncalibrated_deflection: bool) -> Chann
     return qc
 
 
+DUPLICATE_NCC = 0.95
+
+
+def duplicate_scan_pairs(catalog: list[CalibratedChannel]) -> list[tuple[CalibratedChannel, CalibratedChannel, float]]:
+    """Same-shape primary height channels of one sample that claim different scan widths but hold the same scan."""
+    from src.register import duplicate_content
+
+    heights = [c for c in catalog if c.modality == "AFM_HEIGHT" and not c.derived and c.width_um]
+    pairs = []
+    for i, a in enumerate(heights):
+        for b in heights[i + 1:]:
+            if a.sample != b.sample or tuple(a.shape_yx) != tuple(b.shape_yx):
+                continue
+            if abs(a.width_um - b.width_um) / max(a.width_um, b.width_um) < 0.05:
+                continue
+            ncc = duplicate_content(a, b)
+            if ncc > DUPLICATE_NCC:
+                pairs.append((a, b, ncc))
+    return pairs
+
+
 def run_qc(catalog: list[CalibratedChannel] | None = None, root: Path | None = None) -> list[ChannelQC]:
+    """Rule 10 runs after the per-channel rules: a scan exported twice under two
+    different scan widths is flagged on both channels; ``src.register`` decides
+    which width the image evidence supports."""
     catalog = catalog if catalog is not None else ingest.load_catalog(root)
     uncal = deflection_is_uncalibrated(root)
-    return [check_channel(ch, uncal) for ch in catalog]
+    results = [check_channel(ch, uncal) for ch in catalog]
+    by_id = {r.channel_id: r for r in results}
+    for a, b, ncc in duplicate_scan_pairs(catalog):
+        for this, other in ((a, b), (b, a)):
+            by_id[this.channel_id].escalate(
+                "WARN", f"rule 10: same scan as {other.name} (NCC {ncc:.3f}) but labelled {this.width_um:g} um "
+                        f"vs {other.width_um:g} um; see outputs/registration/wire_afm_scale_audit.csv")
+    return results
 
 
 def qc_table(results: list[ChannelQC]):
