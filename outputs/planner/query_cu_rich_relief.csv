@@ -1,0 +1,4 @@
+scene,sample,kind,material,area_um2,x_um,y_um,relief_nm,afm_coverage,primary_contrast_mechanism,channels,confidence,eds_posterior
+wire_60um,Wire,EDS material class,Cu matrix / stabilizer,694.04,-4.76,-37.41,0.3,0.13,chemical,"SE; EDS Cu, Nb, Sn, Ta maps; AFM height on the nested 20 um field; no 4Q-BSD in this dataset",0.61,0.999
+wire_60um,Wire,EDS material class,Cu matrix / stabilizer,613.4,-4.96,-36.81,0.3,0.12,chemical,"SE; EDS Cu, Nb, Sn, Ta maps; AFM height on the nested 20 um field; no 4Q-BSD in this dataset",0.606,0.997
+brass_main,Brass,dark object in SE,Cu-rich brass phase (consistent with alpha brass),15.241,527.69,-259.96,0.3,1.0,chemical,SE; BSD composition; AFM height; EDS Cu and Zn lines,0.805,0.999
