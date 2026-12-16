@@ -1,0 +1,9 @@
+package,check,status,detail
+FusionScope_Hackathon_Brass_Dataset_20261202,vendor_sha256_manifest,WARN,"package_qc.json says SHA256SUMS.txt covers every file, but the archive ships none; Coral-QD verifies against its own data/checksums/files.sha256 instead"
+FusionScope_Hackathon_Brass_Dataset_20261202,starter_notebook_path,WARN,notebook sets DATA = data/Hackathon; that folder does not exist (package has ['Brass'])
+FusionScope_Hackathon_Polymer_Dataset_20261202,vendor_sha256_manifest,WARN,"package_qc.json says SHA256SUMS.txt covers every file, but the archive ships none; Coral-QD verifies against its own data/checksums/files.sha256 instead"
+FusionScope_Hackathon_Polymer_Dataset_20261202,starter_notebook_path,WARN,notebook sets DATA = data/Hackathon; that folder does not exist (package has ['Polymer'])
+FusionScope_Hackathon_Superconducting_Wire_Dataset_20261202_shortpaths,vendor_sha256_manifest,WARN,"package_qc.json says SHA256SUMS.txt covers every file, but the archive ships none; Coral-QD verifies against its own data/checksums/files.sha256 instead"
+FusionScope_Hackathon_Superconducting_Wire_Dataset_20261202_shortpaths,starter_notebook_path,WARN,notebook sets DATA = data/Hackathon; that folder does not exist (package has ['Superconducting_Wire'])
+Wire_EDS_Supplement_20261215,vendor_sha256_manifest,PASS,"65 entries, 0 mismatched, 0 missing"
+FusionScope_Hackathon_Polymer_Dataset_20261202,deflection_sensitivity_calibration,QUARANTINE,package_qc.json calibrated=False; experiment_metadata.json Deflection Sensitivity Calibrated=False -> FIRE stiffness/adhesion/error quarantined

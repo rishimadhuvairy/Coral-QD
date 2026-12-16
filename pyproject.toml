@@ -1,0 +1,13 @@
+[project]
+name = "coral-qd"
+version = "0.1.0"
+description = "Calibrated correlative SEM / 4Q-BSD / EDS / AFM metrology on the Quantum Design FusionScope hackathon data (ML for Microscopy Hackathon 3, challenge 1.22)"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "data: needs the real Quantum Design files under data/raw (run scripts/download_data.py first)",
+]
