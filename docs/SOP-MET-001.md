@@ -1,59 +1,71 @@
-# SOP-MET-001 Rev 1.0
+# SOP-MET-001 Rev 1.0: Correlative Microscopy Metrology Procedure
 
-## Correlative microscopy metrology: ingest, QC, registration, height, next scan
+**Applies to:** This procedure covers Coral-QD running on the four Quantum Design FusionScope open-format exports: brass, PS/LDPE polymer on silicon, Nb3Sn superconducting wire, and the 15 Dec 2026 wire EDS supplement.
 
-**Applies to:** Coral-QD on the Quantum Design FusionScope open-format exports (brass, polymer, Nb3Sn wire, and the 15 Dec 2026 wire EDS supplement).
+**Purpose:** This procedure ensures that height measurements, material calls, and next-scan recommendations come only from channels that pass the quality control gate, and that every reported number carries its measured uncertainty and limits.
 
-**Purpose:** Make a height, a material call, or a next-scan recommendation only from channels that passed the gate, and record the uncertainty with the number.
+**Overview:** A FusionScope combines a fast wide-view SEM and a slow nanoscale AFM inside one chamber. Images from separate sensors do not line up on stage coordinates alone, bad or uncalibrated files must be stopped before calculation, and slow AFM time should go to the highest-priority `20 x 20 um` tiles. Operators inspect all five stages in the browser workbench (`QC`, `Registration`, `Height`, `Next scan`, and `Stats`) started by `python scripts/run_workbench.py`.
 
-### 1. Before a session
+## 1. Pre-session checks
 
-1. Run `python scripts/download_data.py` if `data/raw` is empty. Confirm all four archive checksums match `data/checksums/archives.sha256`.
-2. Run `python -m pytest`. Do not report numbers from a tree whose tests fail.
-3. Read `outputs/qc/qc_package.csv`. A missing vendor `SHA256SUMS.txt` is a known warning on three archives. The supplement manifest must pass.
+1. Run `python scripts/download_data.py` if `data/raw` is empty, and check that all four archive digests match `data/checksums/archives.sha256`.
+2. Run `python -m pytest` before reviewing or exporting results, and do not report numbers from a checkout where any test fails.
+3. Read `outputs/qc/qc_package.csv` before using the data. A missing vendor `SHA256SUMS.txt` file is a known warning on the three main archives because Coral-QD checks those files against `data/checksums/files.sha256`, while the 15 Dec wire supplement manifest (`65` entries) must pass with zero mismatches and zero missing files.
 
-### 2. QC rejection rules
+## 2. Quality control gate and channel rejection rules
 
-Run `python -m src.qc_checker`. A channel is usable according to its one status.
+Run `python -m src.qc_checker` to evaluate all 111 channels. Each channel receives one status based on ten ordered rules, with status precedence `FAIL > QUARANTINE > WARN > PASS`.
 
-| Status | What to do |
+| Status | Required operator action |
 | --- | --- |
-| PASS | Usable for the quantity its units describe. |
-| WARN | Usable, and the reason is reported with the result. |
-| QUARANTINE | Viewable as relative contrast only. No modulus, force, or calibrated value. |
-| FAIL | Do not use. |
+| `PASS` | Use the channel for the quantity described by its stored units and documented limits. |
+| `WARN` | Use the channel only when the recorded warning reason is reported alongside the result. |
+| `QUARANTINE` | View the channel as relative contrast only, and never compute modulus, force, or calibrated values from it. |
+| `FAIL` | Exclude the channel from all analysis and plots. |
 
-Current rejection rules, in order: shape mismatch, non-float32 data, missing micrometre calibration, NaN fraction, stored-range mismatch, clipping, a partial frame (`actual_num_lines` below `num_lines`), scan-line streaks, an uncalibrated deflection sensitivity, and a scan exported twice under two widths.
+The gate runs these ten rules in order:
 
-Polymer FIRE stiffness, adhesion and error are quarantined. Both `package_qc.json` and the experiment metadata store the deflection sensitivity as `Calibrated: false`. FIRE topography comes from the Z scanner and is kept. Do not convert a quarantined map to MPa or nN.
+1. Check that the JSON sidecar parses into a known schema and declares the same pixel shape as the TIFF image.
+2. Check that non-mask channels store unrescaled `float32` values rather than 8-bit or 16-bit integer rescalings.
+3. Check that finite, positive micrometre-per-pixel calibration exists in X and Y, and raise a warning if pixel aspect anisotropy is above `1%` (such as `3.65%` on the `700 um` wire overview).
+4. Check the NaN pixel fraction: any NaN pixel in a primary channel raises a warning, and more than `50%` NaN causes the channel to fail (stopping the two `100%` NaN brass raw files and the `51.0%` NaN wire survey frame `r00_sem_se`), while resampled derived products may contain NaN outside their valid overlap.
+5. Check that the stored minimum and maximum values in the sidecar match the array values within `0.1%` of the signal range.
+6. Check for signal clipping and raise a warning if more than `2%` of pixels are pinned at the minimum or maximum value (EDS maps and masks are exempt because zero counts are real data).
+7. Raise a warning on partial frames whenever `actual_num_lines` is smaller than `num_lines`, catching the eight `200 um` supplement EDS frames saved with `10` of `400` lines complete.
+8. Compute the scan-line streak index and Tenengrad focus sharpness, and raise a warning on primary AFM channels whose streak index is above `0.35`.
+9. Quarantine every cantilever-deflection channel whenever the stored deflection sensitivity reads `Calibrated: false`.
+10. Raise a warning on duplicate scan pairs whenever two primary height exports from one sample hold the same scan (`NCC > 0.95`) under different stated scan widths, catching the wire AFM file labelled `60 um` that matches the `20 um` scan (`NCC = 0.977`).
 
-### 3. Registration
+**Polymer FIRE quarantine rule:** All 10 Polymer FIRE stiffness, adhesion, and error maps are quarantined because both `package_qc.json` and `experiment_metadata.json` store deflection sensitivity as `Calibrated: false`. The 4 Polymer FIRE topography channels stay usable because topography comes from the Z scanner rather than cantilever deflection. Operators must never convert a quarantined FIRE map into MPa or nN.
 
-1. Start from the stage coordinates in the sidecar (`xStart`/`yStart` or `region_origin`).
-2. Refine with the image. Record the correction in micrometres and the uncertainty in nanometres.
-3. Do not call the result certified. The package says saved coordinates do not certify pixel registration, and the wire notes say there is no metrology-grade registration claim.
-4. A pair whose normalized correlation stays below 0.2 is reported as not registrable. Do not force a shift.
-5. Check closure where three modalities overlap (wire AFM, EDS, SE) and an independent landmark where one exists (brass inclusion).
+## 3. Cross-modal registration
 
-### 4. Height
+1. Resample both channels to one isotropic pixel pitch using each channel's X and Y pixel sizes, and start from the stage coordinates saved in the sidecar (`xStart`/`yStart` or `region_origin`).
+2. Refine the shift from the images with masked normalized cross-correlation and sub-pixel ECC, then record the stage correction in micrometres and the combined uncertainty in nanometres in `outputs/registration/registration_pairs.csv`.
+3. Never call a registration result certified. The package notes state that saved coordinates do not certify pixelwise registration, and the wire notes state that there is no metrology-grade registration claim.
+4. Mark any pair whose normalized cross-correlation stays below `0.2` as `not_registrable`, and do not force a shift. On polymer, the `15 kV` SE frame stays unregistered against the `7.5 kV` SE frame (`NCC = 0.05`).
+5. Check loop closure where three modalities overlap and check an independent landmark where one exists. On wire, the `20 um` AFM, `60 um` Nb EDS, and `60 um` SE loop closes within `173 nm` against a `282 nm` combined uncertainty; on brass, the dark inclusion centroid agrees within `1.52 um`.
 
-1. AFM trace is the reference for a comparison. It is not a certified height standard.
-2. BSD height uses the four quadrants, Frankot-Chellappa integration, and two fitted numbers (gain and offset). The fit is checked on spatial blocks that do not share pixels.
-3. If the verdict in `outputs/surface/bsd_reconstruction_verdict.csv` says the reconstruction is not reliable, report the vendor shape-from-shading comparison and the AFM, and do not quote the BSD height as the surface.
-4. Bow, warp and ISO 25178 parameters are comparative metrics on the field of view. State the field size and the L-filter (5 um) next to Sa, Sq and Sz.
+## 4. Height reconstruction and surface metrology
 
-### 5. Materials and the next scan
+1. Use AFM trace height as the comparative reference, and state clearly that heights in this dataset are comparative rather than certified height standards.
+2. Compute the four-quadrant BSD height model with Frankot-Chellappa slope integration and two fitted numbers (gain and offset), validated on four non-overlapping spatial blocks that never share pixels between training and testing.
+3. Read `outputs/surface/bsd_reconstruction_verdict.csv` before using any BSD height map. On both brass (`31.3 nm` mean hold-out RMSE, `r = 0.10`) and polymer (`11.1 nm` mean hold-out RMSE, `r = 0.35`), the two-parameter BSD model is marked `not reliable` because it does not match AFM well enough to replace AFM or the vendor shape-from-shading height (`14.6 nm` RMSE on brass and `10.0 nm` on polymer). When the verdict reads `not reliable`, report AFM and the vendor shape-from-shading comparison instead, and do not report the two-parameter BSD output as the measured surface.
+4. Treat SEMI MF534 bow, SEMI MF1390 warp, curvature radii, and ISO 25178 areal roughness (`Sa`, `Sq`, `Sz`) in `outputs/surface/surface_metrology.csv` as comparative metrics on the field of view. Always state the field size and the `5 um` Gaussian L-filter cutoff next to `Sa`, `Sq`, and `Sz`.
 
-1. EDS classes are relative. Report a net-count ratio, not a weight percent.
-2. Say which channels support the call. If a channel is absent, say so. Wire has no four-quadrant BSD.
-3. Recommend the next 20 x 20 um scan from the ranked tile table. Prefer a tile the current AFM does not already cover.
+## 5. Material classification and next-scan planning
 
-### 6. Repeatability, on a schedule
+1. Treat all EDS classes as relative calls, not calibrated compositions. Report net-count ratios such as `Cu/(Cu+Zn)` (`0.72` and `0.65` on brass), and never report them as weight percentages.
+2. Check whether EDS responds to surface features before claiming chemical contrast. On polymer, both PS and LDPE are hydrocarbons on silicon, so EDS stays a silicon substrate signal (`r = -0.08` against BSD domains) and cannot tell the two polymers apart.
+3. List every channel that supports each feature call and note any missing modality explicitly. The Nb3Sn wire dataset has no four-quadrant BSD, and the Ta diffusion barrier overlaps the Si K line at `1.74 keV`, which must stay written in the class name.
+4. Pick the next `20 x 20 um` slow AFM scan from `outputs/planner/next_rois.csv`, preferring high-ranked tiles that combine image contrast and EDS class boundaries in areas that current AFM scans do not already cover.
 
-1. After a set of AFM scans, recompute trace against retrace (`outputs/stats/repeatability.csv`). Investigate a brass trace/retrace RMSE above 25 nm before quoting roughness.
-2. Recompute the crossed Gage table when a method is added. Record %GRR and NDC. A %GRR above 30 means the methods do not agree tightly; say that rather than averaging them.
-3. The 50 nm line used for Cpk is a comparison limit for this report, not a product tolerance. Do not copy it onto another instrument without setting a real tolerance.
+## 6. Periodic repeatability and statistical checks
 
-### 7. Records
+1. After every batch of AFM scans, recompute trace-versus-retrace and acquired-versus-processed differences in `outputs/stats/repeatability.csv`. The baseline brass trace-versus-retrace RMSE is `12.01 nm` (`5.22 nm` median absolute difference); investigate any brass trace-versus-retrace RMSE above `25 nm` before reporting roughness numbers.
+2. Recompute the crossed Gage R&R table (`outputs/stats/gage_summary.csv`) whenever a measurement method is added or changed, and record `%GRR` and `NDC`. On brass block `Sq` across four methods, `%GRR` is `34.9%` and `NDC` is `3.78`. Whenever `%GRR` is above `30%`, report that the methods do not agree closely instead of averaging them.
+3. Review the `2^3` factorial results (`outputs/stats/factorial_effects.csv`) and `Cpk` (`0.515`). The `50 nm` upper limit used for `Cpk` is a reporting limit chosen for this project, not a certified product tolerance. Do not copy that `50 nm` limit onto another instrument without setting a real engineering tolerance.
 
-Keep `outputs/qc`, `outputs/registration`, `outputs/surface`, `outputs/planner` and `outputs/stats` with the report PDF. The JMP script `open_in_jmp.jsl` redraws the variability chart, the distribution and the factorial model from those tables.
+## 7. Records and archiving
+
+Keep `outputs/qc`, `outputs/registration`, `outputs/surface`, `outputs/planner`, and `outputs/stats` together with `report/Coral-QD.pdf`. Open `open_in_jmp.jsl` from the repository root in JMP to redraw the variability chart, capability distribution, and least-squares factorial model directly from those CSV tables.
