@@ -1,15 +1,13 @@
 """One-sample picture panel for the marimo workbench.
 
 The four pictures are the SEM frame, the AFM height, the annular BSD height,
-and one EDS map. They use the same catalog names as the pipeline. Wire has no
-four-quadrant BSD, so that panel does not draw a height image. When the Quantum
-Design archives are not under data/raw, the picture is left blank and the slot
-names the channel src/ingest.py would load. Numbers come from the CSV tables.
+and one EDS map. Those frames are stored in data/workbench and are what the
+slots load. Wire has no four-quadrant BSD, so that panel does not draw a height
+image. Numbers beside the pictures come from the CSV tables.
 """
 
 from __future__ import annotations
 
-from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -38,10 +36,7 @@ WIRE_HEIGHT_ABSENT = (
     "Heights on brass and polymer stay comparative, not a certified height standard."
 )
 
-
-def archives_present() -> bool:
-    root = ingest.data_root()
-    return root.is_dir() and any(root.iterdir())
+FRAME_DIR = ingest.REPO / "data" / "workbench"
 
 
 def load_tables(root: Path) -> dict:
@@ -238,7 +233,8 @@ def _picture_specs(sample: str) -> list[dict]:
                 "name": "sem_secondary_electron",
                 "title": "SEM frame",
                 "cmap": "gray",
-                "caption": "SEM secondary electron (brass_main/sem_secondary_electron).",
+                "file": "brass_sem.tif",
+                "caption": "SEM secondary electron, data/workbench/brass_sem.tif (brass_main/sem_secondary_electron).",
             },
             {
                 "role": "afm",
@@ -246,8 +242,9 @@ def _picture_specs(sample: str) -> list[dict]:
                 "name": "afm_height_trace_processed",
                 "title": "AFM height",
                 "cmap": "viridis",
+                "file": "brass_afm.tif",
                 "caption": (
-                    "AFM trace height (brass_main/afm_height_trace_processed). "
+                    "AFM trace height, data/workbench/brass_afm.tif (brass_main/afm_height_trace_processed). "
                     "Comparative, not a certified height standard."
                 ),
             },
@@ -257,19 +254,22 @@ def _picture_specs(sample: str) -> list[dict]:
                 "name": None,
                 "title": "Reconstructed height",
                 "cmap": "viridis",
+                "file": "brass_height_um.npy",
                 "caption": (
-                    "Annular BSD height integral from src/photometric_stereo.py. "
-                    "Comparative, not a certified height standard. This is not the vendor shape-from-shading image."
+                    "Annular BSD height integral in micrometres, data/workbench/brass_height_um.npy, "
+                    "from src/photometric_stereo.py. Comparative, not a certified height standard. "
+                    "This is not the vendor shape-from-shading image."
                 ),
             },
             {
                 "role": "eds",
                 "scene": "brass_main",
                 "name": "eds_Cu_element_map",
+                "file": "brass_eds_cu.tif",
                 "title": "EDS map",
                 "cmap": "gray",
                 "caption": (
-                    "EDS Cu map (brass_main/eds_Cu_element_map). "
+                    "EDS Cu map, data/workbench/brass_eds_cu.tif (brass_main/eds_Cu_element_map). "
                     "Relative recorded signal, not a calibrated concentration."
                 ),
             },
@@ -282,9 +282,11 @@ def _picture_specs(sample: str) -> list[dict]:
                 "name": "sem_se_7p5kV",
                 "title": "SEM frame",
                 "cmap": "gray",
+                "file": "polymer_sem_7p5kv.tif",
                 "caption": (
-                    "SEM secondary electron at 7.5 kV (polymer_fine/sem_se_7p5kV). "
-                    "The 15 kV frame is not this picture. It stays in the unregistered table."
+                    "SEM secondary electron at 7.5 kV, data/workbench/polymer_sem_7p5kv.tif "
+                    "(polymer_fine/sem_se_7p5kV). The 15 kV frame is not this picture. "
+                    "It stays in the unregistered table."
                 ),
             },
             {
@@ -293,8 +295,10 @@ def _picture_specs(sample: str) -> list[dict]:
                 "name": "afm_topography_trace_processed",
                 "title": "AFM height",
                 "cmap": "viridis",
+                "file": "polymer_afm.tif",
                 "caption": (
-                    "AFM trace height (polymer_fine/afm_topography_trace_processed). "
+                    "AFM trace height, data/workbench/polymer_afm.tif "
+                    "(polymer_fine/afm_topography_trace_processed). "
                     "Comparative, not a certified height standard."
                 ),
             },
@@ -304,19 +308,23 @@ def _picture_specs(sample: str) -> list[dict]:
                 "name": None,
                 "title": "Reconstructed height",
                 "cmap": "viridis",
+                "file": "polymer_height_um.npy",
                 "caption": (
-                    "Annular BSD height integral from src/photometric_stereo.py. "
-                    "Comparative, not a certified height standard. This is not the vendor shape-from-shading image."
+                    "Annular BSD height integral in micrometres, data/workbench/polymer_height_um.npy, "
+                    "from src/photometric_stereo.py. Comparative, not a certified height standard. "
+                    "This is not the vendor shape-from-shading image."
                 ),
             },
             {
                 "role": "eds",
                 "scene": "polymer_fine",
                 "name": "element_map_Z14_Si",
+                "file": "polymer_eds_si.tif",
                 "title": "EDS map",
                 "cmap": "gray",
                 "caption": (
-                    "Stored Si element map (polymer_fine/element_map_Z14_Si). "
+                    "Stored Si element map, data/workbench/polymer_eds_si.tif "
+                    "(polymer_fine/element_map_Z14_Si). "
                     "Relative recorded signal, not a calibrated concentration. "
                     "Classification uses the C and Si lines in the spectral cube. "
                     "No polymer spectrum and no second EDS voltage are added."
@@ -330,9 +338,10 @@ def _picture_specs(sample: str) -> list[dict]:
             "name": "se_60um_4000px",
             "title": "SEM frame",
             "cmap": "gray",
+            "file": "wire_sem_60um.tif",
             "caption": (
-                "SEM secondary electron, 60 um field (wire_60um/se_60um_4000px). "
-                "The 700 um overview is listed in the ranked tiles."
+                "SEM secondary electron, 60 um field, data/workbench/wire_sem_60um.tif "
+                "(wire_60um/se_60um_4000px). The 700 um overview is listed in the ranked tiles."
             ),
         },
         {
@@ -341,8 +350,10 @@ def _picture_specs(sample: str) -> list[dict]:
             "name": "afm_topography_retrace_20um_500px",
             "title": "AFM height",
             "cmap": "viridis",
+            "file": "wire_afm_20um.tif",
             "caption": (
-                "Nested 20 um AFM height (wire_60um/afm_topography_retrace_20um_500px). "
+                "Nested 20 um AFM height, data/workbench/wire_afm_20um.tif "
+                "(wire_60um/afm_topography_retrace_20um_500px). "
                 "Comparative, not a certified height standard. "
                 "The file labelled 60 um is the same scan and is not shown again."
             ),
@@ -362,27 +373,36 @@ def _picture_specs(sample: str) -> list[dict]:
             "name": "eds_Nb_60um_1000px",
             "title": "EDS map",
             "cmap": "gray",
+            "file": "wire_eds_nb.tif",
             "caption": (
-                "EDS Nb map (wire_60um/eds_Nb_60um_1000px). "
+                "EDS Nb map, data/workbench/wire_eds_nb.tif (wire_60um/eds_Nb_60um_1000px). "
                 "Relative recorded signal, not a calibrated concentration."
             ),
         },
     ]
 
 
-def _missing_channel(channel_id: str) -> str:
-    return (
-        f"The microscopy archive is not in this checkout. Channel {channel_id} is what src/ingest.py loads from "
-        f"data/raw after python scripts/download_data.py. This picture is blank here. "
-        f"The numbers beside it come from the CSV tables."
-    )
+def frame_path(spec: dict) -> Path | None:
+    name = spec.get("file")
+    if not name:
+        return None
+    return FRAME_DIR / name
 
 
-def _missing_height() -> str:
+def load_frame(path: Path) -> np.ndarray:
+    """Load a committed TIFF or height array without resampling the stored values."""
+    if path.suffix == ".npy":
+        return np.load(path)
+    import tifffile
+
+    return tifffile.imread(path)
+
+
+def _missing_frame(spec: dict) -> str:
+    name = spec.get("file") or spec.get("title")
     return (
-        "The annular BSD height is computed from the four quadrant TIFFs by src/photometric_stereo.py when data/raw "
-        "is present. It is not stored as a TIFF in git. This picture is blank here. "
-        "Heights are comparative, not a certified height standard."
+        f"The committed frame {name} is missing from data/workbench. "
+        f"The numbers beside this slot still come from the CSV tables."
     )
 
 
@@ -418,58 +438,36 @@ def array_to_png(arr: np.ndarray, cmap: str = "gray") -> bytes:
     return buf.getvalue()
 
 
-@lru_cache(maxsize=1)
-def _catalog():
-    return tuple(ingest.load_catalog())
-
-
-@lru_cache(maxsize=2)
-def _reconstructed(sample: str) -> np.ndarray:
-    from src import photometric_stereo as ps
-
-    data = ps.load_sample(sample, list(_catalog()))
-    return ps.evaluate(data)["height_um"]
-
-
 def _render_slot(spec: dict) -> tuple[bytes | None, str | None]:
     if spec.get("refused"):
         return None, WIRE_HEIGHT_ABSENT
-    if spec["role"] == "reconstructed":
-        if not archives_present():
-            return None, _missing_height()
-        try:
-            sample = "Brass" if spec["scene"] == "brass_main" else "Polymer"
-            return array_to_png(_reconstructed(sample), spec["cmap"]), None
-        except Exception:
-            return None, _missing_height()
-    channel_id = f"{spec['scene']}/{spec['name']}"
-    if not archives_present():
-        return None, _missing_channel(channel_id)
+    path = frame_path(spec)
+    if path is None or not path.is_file():
+        return None, _missing_frame(spec)
     try:
-        channel = ingest.find(list(_catalog()), spec["scene"], spec["name"])
-        return array_to_png(channel.load(), spec["cmap"]), None
+        return array_to_png(load_frame(path), spec["cmap"]), None
     except Exception:
-        return None, _missing_channel(channel_id)
+        return None, _missing_frame(spec)
 
 
 def sample_view(sample: str, tables: dict, render: bool = True) -> dict:
     """Pictures, the text beside them, and the short tables under them."""
     pictures = []
     for spec in _picture_specs(sample):
-        png, absent = (None, None)
-        if render:
+        if spec.get("refused"):
+            png, absent = (None, WIRE_HEIGHT_ABSENT)
+        elif render:
             png, absent = _render_slot(spec)
-        elif spec.get("refused"):
-            absent = WIRE_HEIGHT_ABSENT
-        elif spec["role"] == "reconstructed":
-            absent = _missing_height() if not archives_present() else None
-        elif not archives_present():
-            absent = _missing_channel(f"{spec['scene']}/{spec['name']}")
+        else:
+            path = frame_path(spec)
+            png, absent = (None, None if path is not None and path.is_file() else _missing_frame(spec))
+        channel_id = None if spec.get("name") is None else f"{spec['scene']}/{spec['name']}"
         pictures.append({
             "role": spec["role"],
             "title": spec["title"],
             "caption": spec["caption"],
-            "channel_id": None if spec.get("name") is None else f"{spec['scene']}/{spec['name']}",
+            "channel_id": channel_id,
+            "file": spec.get("file"),
             "png": png,
             "absent": absent,
             "refused": bool(spec.get("refused")),

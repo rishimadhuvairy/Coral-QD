@@ -1,4 +1,4 @@
-# Quantum Design FusionScope package: internal review draft, not for redistribution.
+# Full unpacked archives for a recompute. The workbench frames in data/workbench are tracked.
 data/raw/
 data/archives/
 data/cache/
@@ -9,6 +9,10 @@ data/cache/
 *.npy
 *.npz
 !outputs/**/*.npz
+# SEM, AFM, EDS, and comparative height frames shown by the workbench.
+!data/workbench/
+!data/workbench/*.tif
+!data/workbench/*.npy
 
 # Python
 __pycache__/

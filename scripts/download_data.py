@@ -1,9 +1,10 @@
 """Download the Quantum Design FusionScope hackathon package and unpack it.
 
 The organizers publish one Dropbox folder holding four zip archives. This
-script fetches the folder as a single zip, checks every inner archive against
-``data/checksums/archives.sha256``, and unpacks each archive into its own
-folder under ``data/raw/``. Nothing it writes is committed to git.
+script fetches that folder as a single zip, checks every inner archive against
+``data/checksums/archives.sha256``, and unpacks each archive under ``data/raw/``
+for a full recompute. The SEM, AFM, EDS, and comparative height frames the
+workbench shows are already stored in ``data/workbench``.
 
     python scripts/download_data.py              # download (~846 MB) and unpack
     python scripts/download_data.py --zip PATH   # reuse a folder zip you already have
