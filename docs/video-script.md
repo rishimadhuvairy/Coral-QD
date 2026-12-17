@@ -16,7 +16,7 @@ This video has not been recorded yet. The optional hackathon submission item acc
 
 ## 1:20 to 2:00: Wire, QC failures, and ranked tiles
 
-**On screen:** Select Wire. Point to the blank reconstructed-height panel, the QC failure table, the ranked features, and the ranked `20 x 20 um` tiles.
+**On screen:** Select Wire. Point to the SEM frame, the AFM height, and the EDS map, then to the reconstructed-height panel, which states that wire has no four-quadrant BSD. Scroll to the QC failure table, the ranked features, and the ranked `20 x 20 um` tiles.
 
 **Narration:** Wire has no four-quadrant BSD, so the workbench does not draw a wire height image. The nested 20 micrometre AFM, the 60 micrometre SE frame, and the Nb EDS map are shown. The AFM, EDS, and SE loop closes within 173 nanometres, which is smaller than the 276 nanometre combined uncertainty. QC failures stay in a short table: two empty brass files and the half-empty wire frame `r00_sem_se`. Every detected feature is ranked inside its scene, and the top `20 x 20 um` tiles are ranked under the pictures. On brass, Cu and Zn K lines support two phases with Cu over Cu-plus-Zn net-count ratios of 0.72 and 0.65, not weight percentages. On wire, EDS identifies Nb3Sn filaments, a copper matrix, and a tantalum barrier overlapping silicon at 1.74 keV. The copper-rich high-relief query stays a deterministic filter with no language model.
 

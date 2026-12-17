@@ -1,10 +1,13 @@
-"""Workbench pictures and the numbers written beside them. No raw archives required."""
+"""Workbench pictures and the numbers written beside them.
+
+The picture tests read the committed frames in data/workbench.
+"""
 
 from pathlib import Path
 
 import numpy as np
 
-from src.workbench_view import WIRE_HEIGHT_ABSENT, array_to_png, load_tables, sample_view
+from src.workbench_view import FRAME_DIR, WIRE_HEIGHT_ABSENT, array_to_png, load_frame, load_tables, sample_view
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,21 +34,44 @@ def test_each_sample_has_four_picture_slots_and_wire_has_no_height_image():
     for sample in ("Brass", "Polymer"):
         slot = views[sample]["pictures"][2]
         assert slot["refused"] is False
-        assert "photometric_stereo.py" in slot["caption"]
-        assert slot["channel_id"] is None
-        assert "data/raw" in slot["absent"]
+        assert slot["absent"] is None
+        assert slot["file"].endswith("_height_um.npy")
+        assert "Comparative, not a certified height standard" in slot["caption"]
+        assert (FRAME_DIR / slot["file"]).is_file()
 
 
-def test_blank_pictures_name_the_catalog_channels_when_archives_are_absent():
+def test_committed_frames_fill_brass_polymer_and_wire_slots():
+    tables = load_tables(ROOT)
+    expected = {
+        "Brass": {"sem": (1000, 1000), "afm": (500, 500), "reconstructed": (500, 500), "eds": (90, 90)},
+        "Polymer": {"sem": (1000, 1000), "afm": (500, 500), "reconstructed": (500, 500), "eds": (90, 90)},
+        "Wire": {"sem": (4000, 4000), "afm": (500, 500), "eds": (1000, 1000)},
+    }
+    for sample, shapes in expected.items():
+        view = sample_view(sample, tables, render=True)
+        by_role = {slot["role"]: slot for slot in view["pictures"]}
+        for role, shape in shapes.items():
+            slot = by_role[role]
+            assert slot["png"] is not None and slot["png"].startswith(b"\x89PNG")
+            assert slot["absent"] is None
+            array = load_frame(FRAME_DIR / slot["file"])
+            assert array.shape[:2] == shape
+            assert np.isfinite(array).mean() > 0.9
+        if sample == "Wire":
+            assert by_role["reconstructed"]["png"] is None
+            assert by_role["reconstructed"]["refused"] is True
+    assert not list(FRAME_DIR.glob("wire_height*"))
+
+
+def test_slot_names_match_the_source_channels():
     view = _views()["Brass"]
     sem, afm, _height, eds = view["pictures"]
     assert sem["channel_id"] == "brass_main/sem_secondary_electron"
     assert afm["channel_id"] == "brass_main/afm_height_trace_processed"
     assert eds["channel_id"] == "brass_main/eds_Cu_element_map"
-    for slot in (sem, afm, eds):
-        assert slot["png"] is None
-        assert slot["channel_id"] in slot["absent"]
-        assert "src/ingest.py" in slot["absent"]
+    for slot in (sem, afm, eds, _height):
+        assert slot["absent"] is None
+        assert (FRAME_DIR / slot["file"]).is_file()
     polymer = _views()["Polymer"]["pictures"]
     assert polymer[0]["channel_id"] == "polymer_fine/sem_se_7p5kV"
     assert polymer[3]["channel_id"] == "polymer_fine/element_map_Z14_Si"

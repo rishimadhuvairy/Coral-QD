@@ -433,9 +433,10 @@ def build(path: Path = OUT) -> Path:
         "standards, and image alignment is not a certified registration. EDS maps are relative recorded signals, not "
         "calibrated weight percentages. Quarantined Polymer FIRE stiffness, adhesion, and error maps are excluded "
         "from every quantitative calculation. No 1550 nm optical coupling loss is calculated or invented because "
-        "these files are SEM, BSD, EDS, and AFM measurements. The four Quantum Design archives are an internal review "
-        "draft and are not stored in this repository; scripts/download_data.py fetches them and checks their SHA-256 "
-        "digests against data/checksums/archives.sha256.",
+        "these files are SEM, BSD, EDS, and AFM measurements. The SEM, AFM, and EDS frames shown in the workbench, "
+        "and the comparative annular height arrays for brass and polymer, are stored in data/workbench. "
+        "scripts/download_data.py fetches the full four archives into data/raw for a complete recompute and checks "
+        "their SHA-256 digests against data/checksums/archives.sha256.",
         y,
     )
     _footer(p2, 2)

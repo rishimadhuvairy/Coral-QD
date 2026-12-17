@@ -18,26 +18,25 @@ Two dataset limits apply to every number in this repository. Heights in these fi
 
 ## How to run it
 
-Run these four commands from the repository root to set up Python, download the four Quantum Design archives (about 846 MB total), and start the workbench.
+Run these commands from the repository root to set up Python and start the workbench. The SEM, AFM, EDS, and comparative height frames are already in `data/workbench`.
 
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python scripts/download_data.py
 .venv/bin/python scripts/run_workbench.py
 ```
 
-The last command builds any missing CSV tables and opens the marimo workbench in a browser at <http://127.0.0.1:8765>. Add `--rebuild` to recompute every table from the raw files. Run `python -m pytest` to run the test suite against the real microscopy files.
+The last command builds any missing CSV tables and opens the marimo workbench in a browser at <http://127.0.0.1:8765>. Add `--rebuild` to recompute every table. That recompute needs the full archives: run `.venv/bin/python scripts/download_data.py` first (about 846 MB). Run `python -m pytest` to run the test suite. The workbench picture tests use `data/workbench`. The full pipeline tests use the downloaded archives.
 
 ## What the workbench shows
 
 The workbench in `app.py` shows one sample at a time. A dropdown selects Brass, Polymer, or Wire.
 
-The page shows four pictures for that sample: the SEM frame, the AFM height, the annular BSD height, and one EDS map. The registration shift, the height error, and the uncertainty are written beside the pictures. Heights are labelled comparative, not a certified height standard. Wire has no four-quadrant BSD, so the reconstructed-height picture is left blank and no wire height image is drawn.
+The page shows four pictures for that sample: the SEM frame, the AFM height, the annular BSD height, and one EDS map. Those pictures are the committed frames in `data/workbench`. The registration shift, the height error, and the uncertainty are written beside the pictures. Heights are labelled comparative, not a certified height standard. Wire has no four-quadrant BSD, so that slot does not draw a height image.
 
 Under the pictures, short tables list the QC failures for that sample, the unregistered `15 kV` polymer SE frame (`polymer_se15kv_to_se7p5kv`, NCC below `0.20`), and the top ranked `20 x 20 um` tiles. Ranked features for the sample stay on the page, with the channel list for each conclusion. Comparative AFM bow, warp, and roughness for the sample are in a short table. A recorded-numbers line keeps the channel counts, brass Gage `%GRR` and `NDC`, trace-versus-retrace RMSE, and the factorial `Cpk`. `open_in_jmp.jsl` still opens those tables in JMP. The height RMSE chart remains at `outputs/figures/height_rmse.png`, and the Gage chart remains at `outputs/figures/gage_methods.png`.
 
-When the Quantum Design archives are not in `data/raw`, the picture slots stay blank and name the channel `src/ingest.py` would load. The numbers still come from the CSV tables. Run `python scripts/download_data.py` to fetch the archives. Raw archives are not stored in git.
+The slots read `data/workbench` directly. Brass and polymer show the SEM frame, the AFM height, the comparative annular height array, and one EDS map. Wire shows the 60 um SEM frame, the nested 20 um AFM height, and the Nb EDS map.
 
 ## What the final output is worth
 
@@ -127,7 +126,7 @@ The same software steps apply to a brightfield microscope or white-light interfe
 
 ## Data provenance, prior work, and license
 
-The four Quantum Design archives are an internal review draft rather than a public release, so the microscopy files are not committed to this repository. Running `scripts/download_data.py` downloads the archives and checks `data/checksums/archives.sha256`, while `data/checksums/files.sha256` checks individual files after unpacking.
+The SEM, AFM, and EDS frames shown in the workbench are copies of the Quantum Design records for those channels, stored in `data/workbench`. The brass and polymer height files in that folder are the annular BSD integrals in micrometres. They are comparative, not a certified height standard. `scripts/download_data.py` fetches the full four archives into `data/raw` when a complete recompute is needed, and checks `data/checksums/archives.sha256`. `data/checksums/files.sha256` checks individual files after unpacking.
 
 To meet the hackathon integrity requirement for disclosing prior work, two earlier repositories by the same author are listed here. The ordered QC rule list and the marimo workbench follow the same layout idea used in [phaselenser](https://github.com/rishimadhuvairy/phaselenser), although no code is copied from that repository. [msne-402-impact-lab](https://github.com/rishimadhuvairy/msne-402-impact-lab) is earlier lab work by the same author and is not used here.
 

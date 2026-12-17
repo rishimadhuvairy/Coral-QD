@@ -8,7 +8,7 @@
 
 ## 1. Pre-session checks
 
-1. Run `python scripts/download_data.py` if `data/raw` is empty, and check that all four archive digests match `data/checksums/archives.sha256`.
+1. The workbench picture frames are already in `data/workbench`. Run `python scripts/download_data.py` when `data/raw` is empty and a full recompute of every channel is required, and check that all four archive digests match `data/checksums/archives.sha256`.
 2. Run `python -m pytest` before reviewing or exporting results, and do not report numbers from a checkout where any test fails.
 3. Read `outputs/qc/qc_package.csv` before using the data. A missing vendor `SHA256SUMS.txt` file is a known warning on the three main archives because Coral-QD checks those files against `data/checksums/files.sha256`, while the 15 Dec wire supplement manifest (`65` entries) must pass with zero mismatches and zero missing files.
 
