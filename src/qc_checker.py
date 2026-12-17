@@ -16,7 +16,7 @@ Every channel gets one status, decided by rules applied in this order:
 9. Calibration flags: any channel derived from cantilever deflection when the stored
    deflection sensitivity says ``Calibrated: false`` is QUARANTINED. That covers
    Polymer FIRE stiffness, adhesion and error maps. FIRE topography is read from the
-   Z scanner, not from deflection, so it is kept.
+   Z scanner, so it is kept.
 10. Duplicate scans: two height exports of one sample holding the same scan under
     different scan widths are flagged (the Wire "60 um" AFM file is the 20 um scan).
 
@@ -247,7 +247,7 @@ def _frame_lines(meta: dict) -> tuple[int | None, int | None]:
 
 def interpretation_for(ch: CalibratedChannel) -> str:
     if ch.modality == "EDS_MAP":
-        return "recorded EDS signal, relative only; not a calibrated concentration"
+        return "recorded EDS signal, relative only"
     if ch.modality == "AFM_HEIGHT":
         return "AFM height in um; comparative topography"
     if ch.modality == "BSD_SFS_HEIGHT":
@@ -257,7 +257,7 @@ def interpretation_for(ch: CalibratedChannel) -> str:
     if ch.modality in DEFLECTION_DERIVED:
         return "deflection-derived FIRE map; relative contrast only because deflection sensitivity is uncalibrated"
     if ch.modality == "MASK":
-        return "vendor coordinate-overlap mask; not a validated feature registration"
+        return "vendor coordinate-overlap mask"
     return "instrument signal (a.u.)"
 
 

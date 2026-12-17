@@ -2,7 +2,7 @@ field_id,class,material,pixel_fraction,area_um2,mean_posterior,total_counts_z,en
 brass_eds_40um,0,Cu-rich brass phase (consistent with alpha brass),0.6067,970.6667,0.9927,0.1679,0.7362,-0.7362,0.7201,,,,,,,,,
 brass_eds_40um,1,Zn-rich brass phase (consistent with beta-prime brass),0.3789,606.2222,0.9882,-0.0224,-1.2003,1.2003,0.653,,,,,,,,,
 brass_eds_40um,2,Inclusion: low Cu and Zn signal (non-brass particle or pit),0.0144,23.1111,0.989,-6.4665,0.5656,-0.5656,0.7142,,,,,,,,,
-polymer_eds_40um,1,Si-dominated region (no listed material fits more closely),0.9633,1541.3333,1.0,0.0076,,,,-0.1573,0.1573,,,,,,,
+polymer_eds_40um,1,Thin film over Si substrate (Si enriched),0.9633,1541.3333,1.0,0.0076,,,,-0.1573,0.1573,,,,,,,
 polymer_eds_40um,0,Thicker hydrocarbon film (C enriched),0.0367,58.6667,1.0,-0.1985,,,,4.1317,-4.1317,,,,,,,
 wire_eds_60um,4,Nb3Sn filament (Nb and Sn enriched),0.2703,975.0579,0.9443,0.0444,-0.4857,,,,,0.6754,0.2754,-0.1917,,,,
 wire_eds_60um,1,Nb3Sn filament (Nb and Sn enriched),0.2701,974.1886,0.9346,0.7656,-0.8891,,,,,0.7832,1.055,-0.0321,,,,

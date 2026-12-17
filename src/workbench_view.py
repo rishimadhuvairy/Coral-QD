@@ -61,6 +61,19 @@ def _shift_sentence(row: pd.Series, what: str) -> str:
     )
 
 
+def _raw_vendor_sentence(sample: str, height: pd.DataFrame) -> str:
+    raw = height[
+        (height["sample"] == sample) & (height["method"] == "Vendor BSD shape-from-shading (raw um)")
+    ]
+    if raw.empty:
+        return ""
+    row = raw.iloc[0]
+    return (
+        f"The stored-scale vendor map on the same blocks is {row['rmse_nm_mean']:.1f} nm RMSE "
+        f"and r {row['pearson_r_mean']:.2f}. "
+    )
+
+
 def _height_sentence(sample: str, height: pd.DataFrame, verdict: pd.DataFrame) -> str:
     ann = height[(height["sample"] == sample) & height["method"].str.startswith("BSD annular")].iloc[0]
     vendor = height[
@@ -73,7 +86,8 @@ def _height_sentence(sample: str, height: pd.DataFrame, verdict: pd.DataFrame) -
         f"median uncertainty {call['median_sigma_z_nm']:.0f} nm. "
         f"Vendor gain-calibrated shape-from-shading on the same blocks: "
         f"{vendor['rmse_nm_mean']:.1f} nm RMSE and r {vendor['pearson_r_mean']:.2f}. "
-        f"Verdict: {call['verdict']}. Heights are comparative measurements."
+        + _raw_vendor_sentence(sample, height)
+        + f"Verdict: {call['verdict']}. Heights are comparative measurements."
     )
 
 
@@ -201,14 +215,14 @@ def feature_table(sample: str, features: pd.DataFrame) -> pd.DataFrame:
         c
         for c in (
             "rank",
-            "scene",
+            "channels",
             "kind",
             "material",
-            "area_um2",
             "relief_nm",
-            "primary_contrast_mechanism",
-            "channels",
             "confidence",
+            "scene",
+            "area_um2",
+            "primary_contrast_mechanism",
         )
         if c in view.columns
     ]
@@ -258,7 +272,7 @@ def _picture_specs(sample: str) -> list[dict]:
                 "caption": (
                     "Annular BSD height integral in micrometres, data/workbench/brass_height_um.npy, "
                     "from src/photometric_stereo.py. Comparative height measurement. "
-                    "This is not the vendor shape-from-shading image."
+                    "The picture is the annular BSD integral."
                 ),
             },
             {
@@ -270,7 +284,7 @@ def _picture_specs(sample: str) -> list[dict]:
                 "cmap": "gray",
                 "caption": (
                     "EDS Cu map, data/workbench/brass_eds_cu.tif (brass_main/eds_Cu_element_map). "
-                    "Relative recorded signal, not a calibrated concentration."
+                    "Relative recorded EDS signal."
                 ),
             },
         ]
@@ -312,7 +326,7 @@ def _picture_specs(sample: str) -> list[dict]:
                 "caption": (
                     "Annular BSD height integral in micrometres, data/workbench/polymer_height_um.npy, "
                     "from src/photometric_stereo.py. Comparative height measurement. "
-                    "This is not the vendor shape-from-shading image."
+                    "The picture is the annular BSD integral."
                 ),
             },
             {
@@ -325,7 +339,7 @@ def _picture_specs(sample: str) -> list[dict]:
                 "caption": (
                     "Stored Si element map, data/workbench/polymer_eds_si.tif "
                     "(polymer_fine/element_map_Z14_Si). "
-                    "Relative recorded signal, not a calibrated concentration. "
+                    "Relative recorded EDS signal. "
                     "Classification uses the C and Si lines in the spectral cube. "
                     "No polymer spectrum and no second EDS voltage are added."
                 ),
@@ -376,7 +390,7 @@ def _picture_specs(sample: str) -> list[dict]:
             "file": "wire_eds_nb.tif",
             "caption": (
                 "EDS Nb map, data/workbench/wire_eds_nb.tif (wire_60um/eds_Nb_60um_1000px). "
-                "Relative recorded signal, not a calibrated concentration."
+                "Relative recorded EDS signal."
             ),
         },
     ]

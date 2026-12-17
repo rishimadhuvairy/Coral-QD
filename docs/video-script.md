@@ -12,7 +12,7 @@ This video has not been recorded yet. This script gives a 2 to 3 minute screen s
 
 **On screen:** Select Polymer. Point to the 7.5 kV SEM frame, the AFM height, the reconstructed height, and the Si EDS map. Then point to the unregistered 15 kV row under the pictures.
 
-**Narration:** On polymer, the 22 micrometre AFM aligns onto the 40 micrometre SEM frame with a combined uncertainty of 172 nanometres and correlation 0.56. Both the annular BSD height and the vendor map give 10.0 nanometres RMSE and correlation 0.50, with 10 nanometres median uncertainty, marked partial for large features only. The 15 kV SE frame stays unregistered against the 7.5 kV frame at correlation 0.05, below the 0.20 cutoff. The silicon correlation with the bright BSD domains is minus 0.08. Those feature rows list BSD contrast. The polymer EDS class rows keep the measured C and Si lines.
+**Narration:** On polymer, the 22 micrometre AFM aligns onto the 40 micrometre SEM frame with a combined uncertainty of 172 nanometres and correlation 0.56. Both the annular BSD height and the vendor gain-calibrated map give 10.0 nanometres RMSE and correlation 0.50. The stored-scale raw vendor map gives 9.6 nanometres RMSE and correlation 0.50, with 10 nanometres median uncertainty, marked partial for large features only. The 15 kV SE frame stays unregistered against the 7.5 kV frame at correlation 0.05, below the 0.20 cutoff. The silicon correlation with the bright BSD domains is minus 0.08. Those feature rows list BSD contrast. The polymer EDS class rows keep the measured C and Si lines.
 
 ## 1:20 to 2:00: Wire, QC failures, and ranked tiles
 

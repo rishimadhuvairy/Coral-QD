@@ -12,7 +12,7 @@ inside its scene.
 
 Candidate 20 x 20 um tiles are scored by what a slow scan there would add:
 local image contrast and EDS class mixture, reduced where an AFM scan already
-covers the tile. Tiles are ranked, not claimed to be optimal.
+covers the tile. Tiles are ranked by that score.
 
     python -m src.correlative_planner
 """
@@ -173,6 +173,9 @@ def channels_for_feature(row: dict, polymer_si_r: float = -0.08) -> str:
         parts.append(_eds_phrase(scene, kind, material))
     elif kind == "Cu-rich region in the overview":
         parts.append("EDS Cu map")
+
+    if "Nb" in material and "Sn" in material and "EDS Nb and Sn maps" not in parts:
+        parts.append("EDS Nb and Sn maps")
 
     if kind == "EDS material class" or (chemical and not polymer_domain):
         phrase = _eds_phrase(scene, kind, material)
@@ -370,9 +373,13 @@ def apply_query(features: list[dict], text: str) -> list[dict]:
     """Deterministic reading of a request such as 'Cu-rich regions with high relief'."""
     t = text.lower()
     rows = list(features)
-    for word, needle in (("cu", "cu"), ("zinc", "zn"), ("zn", "zn"), ("nb", "nb"), ("tin", "sn"), ("sn", "sn")):
-        if word in t:
-            rows = [r for r in rows if needle in r["material"].lower()]
+    tokens = set(t.replace("-", " ").split())
+    if "zinc" in tokens or "zn" in tokens:
+        rows = [r for r in rows if "zn-rich" in r["material"].lower()]
+    else:
+        for word, needle in (("cu", "cu"), ("nb", "nb"), ("tin", "sn"), ("sn", "sn")):
+            if word in t:
+                rows = [r for r in rows if needle in r["material"].lower()]
     if "relief" in t or "rough" in t:
         have = [r["relief_nm"] for r in rows if r["relief_nm"] is not None]
         if have:

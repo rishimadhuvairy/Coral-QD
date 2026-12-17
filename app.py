@@ -75,11 +75,11 @@ def _(mo, panel, query, root, tables, view):
         relief = row.get("relief_nm")
         if relief is None or relief != relief:
             row["relief_nm"] = None
-    hits = apply_query(records, query.value)
+    hits = [row for row in apply_query(records, query.value) if row.get("sample") == view["sample"]]
     if hits:
         hit_frame = pd.DataFrame(hits)
         keep = [
-            c for c in ("rank", "scene", "sample", "kind", "material", "relief_nm", "channels", "confidence")
+            c for c in ("rank", "channels", "kind", "material", "relief_nm", "confidence", "scene", "sample")
             if c in hit_frame.columns
         ]
         hit_table = mo.ui.table(hit_frame[keep], page_size=6)
@@ -118,15 +118,23 @@ def _(mo, panel, query, root, tables, view):
         mo.md(view["unregistered_note"]),
         mo.ui.table(view["unregistered"], page_size=4),
         mo.md("## Ranked 20 um tiles"),
+        mo.md(
+            "These rows are the top ranked 20 x 20 um tiles from `outputs/planner/next_rois.csv`. "
+            "They recommend where a slower, higher-resolution AFM measurement is most useful, "
+            "moving from a broad survey to a targeted scan."
+        ),
         mo.ui.table(view["tiles"], page_size=8),
         mo.md("## Ranked features"),
         mo.md(
-            "Rank is inside the scene. Rank 1 is the feature to inspect first. "
-            "The channel list is the evidence for that conclusion."
+            "These rows come from `outputs/planner/features.csv`. Rank is inside the scene. "
+            "Rank 1 is the feature to inspect first. The channels column is the evidence for that conclusion."
         ),
         mo.ui.table(view["features"], page_size=8),
         mo.md("## Feature query"),
-        mo.md("Deterministic filter on the full feature table, using the box at the top. No language model."),
+        mo.md(
+            "The box at the top filters `outputs/planner/features.csv` for the sample on screen. "
+            "The filter uses deterministic rules."
+        ),
         hit_table,
         mo.md("## Comparative AFM surface metrics"),
         mo.md("Bow, warp, and roughness on the AFM field. These are comparative measurements."),

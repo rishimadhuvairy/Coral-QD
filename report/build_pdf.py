@@ -165,16 +165,18 @@ def build(path: Path = OUT) -> Path:
     b_rt = h_idx.loc[("Brass", "AFM retrace (instrument repeatability)")]
     p_ann = h_idx.loc[("Polymer", "BSD annular integral (comparative)")]
     p_sfs = h_idx.loc[("Polymer", "Vendor BSD shape-from-shading (2-parameter)")]
+    p_raw = h_idx.loc[("Polymer", "Vendor BSD shape-from-shading (raw um)")]
     v_idx = verdict.set_index("sample")
 
     brass_eds = eds_cls[eds_cls["field_id"] == "brass_eds_40um"]
     r_alpha = float(brass_eds[brass_eds["material"].str.contains("alpha")]["net_ratio_Cu_over_CuZn"].iloc[0])
     r_beta = float(brass_eds[brass_eds["material"].str.contains("beta")]["net_ratio_Cu_over_CuZn"].iloc[0])
     inc_area = float(brass_eds[brass_eds["material"].str.contains("Inclusion")]["area_um2"].iloc[0])
+    inc_feat = float(features[features["material"].str.contains("Inclusion", na=False)]["area_um2"].iloc[0])
     poly_si_pct = 100.0 * float(
-        eds_cls[(eds_cls["field_id"] == "polymer_eds_40um") & (eds_cls["material"].str.startswith("Si"))][
-            "pixel_fraction"
-        ].iloc[0]
+        eds_cls[
+            (eds_cls["field_id"] == "polymer_eds_40um") & eds_cls["material"].str.contains("Si enriched", na=False)
+        ]["pixel_fraction"].iloc[0]
     )
 
     doe_rmse = _lookup_metric(msum, "Factorial mean")
@@ -276,7 +278,9 @@ def build(path: Path = OUT) -> Path:
         f"{b_afm['ncc_registered']:.2f}. An independent dark-inclusion centroid agrees within "
         f"{b_land['disagreement_um']:.2f} um, and an SE-only path agrees within {b_loop['closure_nm']:.0f} nm "
         f"(smaller than the {b_loop['combined_sigma_nm']:.0f} nm combined uncertainty). The vendor feature-aligned "
-        f"AFM product still differs from the BSD height map by {b_ven['offset_magnitude_um']:.2f} um. On wire, the "
+        f"AFM check has a stage correction of {b_ven['stage_offset_dx_um']:+.2f} um in X and "
+        f"{b_ven['stage_offset_dy_um']:+.2f} um in Y. The offset magnitude is {b_ven['offset_magnitude_um']:.2f} um. "
+        f"On wire, the "
         f"three-way AFM, Nb EDS, and SE loop has a {w_loop['closure_nm']:.0f} nm closure error, smaller than its "
         f"{w_loop['combined_sigma_nm']:.0f} nm combined uncertainty. The polymer 15 kV SE frame does not correlate "
         f"with the 7.5 kV frame (NCC {p_15['ncc_registered']:.2f}, below the 0.20 cutoff) and stays unregistered. "
@@ -313,7 +317,9 @@ def build(path: Path = OUT) -> Path:
         f"gain-calibrated map, and {b_rt['rmse_nm_mean']:.1f} nm for AFM trace versus retrace). Polymer reaches "
         f"{p_ann['rmse_nm_mean']:.1f} nm RMSE and correlation {p_ann['pearson_r_mean']:.2f} with "
         f"{v_idx.loc['Polymer', 'median_sigma_z_nm']:.0f} nm median uncertainty, matching the vendor gain-calibrated "
-        f"map ({p_sfs['rmse_nm_mean']:.1f} nm, r {p_sfs['pearson_r_mean']:.2f}). Brass is marked usable for relative "
+        f"map ({p_sfs['rmse_nm_mean']:.1f} nm, r {p_sfs['pearson_r_mean']:.2f}). The stored-scale raw vendor map on "
+        f"the same polymer blocks is {p_raw['rmse_nm_mean']:.1f} nm RMSE and r {p_raw['pearson_r_mean']:.2f}. "
+        f"Brass is marked usable for relative "
         f"relief. Polymer is marked partial, for large features only. Comparative SEMI MF534 "
         f"bow, SEMI MF1390 warp, curvature radii, and ISO 25178 roughness (Sa, Sq, Sz with a 5 um Gaussian L-filter) "
         f"are saved in outputs/surface/surface_metrology.csv with each field size stated.",
@@ -330,10 +336,12 @@ def build(path: Path = OUT) -> Path:
         p2,
         f"On brass, net counts from the Cu and Zn K lines support two alloy phases with Cu/(Cu+Zn) net-count ratios "
         f"of {r_alpha:.2f} (consistent with alpha brass) and {r_beta:.2f} (consistent with beta-prime brass), plus a "
-        f"small low-count inclusion ({inc_area:.1f} um^2) that holds too few counts to name chemically. Those ratios "
-        f"are relative net-count ratios, not weight percentages. On polymer, EDS stays a silicon substrate signal "
-        f"({poly_si_pct:.1f}% Si-dominated, r = -0.08 against BSD domains) because PS and LDPE are both hydrocarbons "
-        f"on silicon, so the polymer domains are topographic rather than chemically separated by EDS. On Nb3Sn wire, "
+        f"small low-count inclusion class ({inc_area:.1f} um^2) that holds too few counts to name chemically. "
+        f"The feature table lists that class on the survey grid at {inc_feat:.1f} um^2. The lowest 2% of Cu+Zn counts "
+        f"covers 32.0 um^2 and is a wider low-count mask. Those ratios are relative net-count ratios. On polymer, "
+        f"EDS stays a silicon substrate signal ({poly_si_pct:.1f}% thin film over Si substrate (Si enriched), "
+        f"r = -0.08 against BSD domains) because PS and LDPE are both hydrocarbons on silicon. The polymer domains "
+        f"are topographic BSD contrast, and the silicon EDS signal stays a substrate measurement. On Nb3Sn wire, "
         f"stored element maps support Nb3Sn filaments, a copper matrix, and a Ta diffusion barrier whose line overlaps "
         f"Si K at 1.74 keV (stated in the class name). Wire has no four-quadrant BSD, so the planner runs on SE, EDS, "
         f"and AFM. Across all scenes, Coral-QD produces {len(features)} ranked features. Each feature lists the channels "
@@ -419,9 +427,7 @@ def build(path: Path = OUT) -> Path:
         "operator a repeatable workflow that stops empty and uncalibrated files before "
         "calculation, replaces raw stage positions with measured shifts and nanometre uncertainties, tests whether "
         "fast BSD shading is accurate enough for relative relief, records which channels support each feature call, "
-        "and ranks where the next slow AFM scan will add the most new information. The same TIFF/JSON schema gate, "
-        "sub-pixel alignment, bow and warp reporting, and JMP/SOP workflow apply to brightfield or white-light "
-        "interferometry inspection stations.",
+        "and ranks where the next slow AFM scan will add the most new information.",
         y,
     )
 

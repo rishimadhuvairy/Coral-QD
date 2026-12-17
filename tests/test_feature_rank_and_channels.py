@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.correlative_planner import assign_ranks, channels_for_feature, feature_rank_key
+from src.correlative_planner import apply_query, assign_ranks, channels_for_feature, feature_rank_key
 
 ROOT = Path(__file__).resolve().parents[1]
 FEATURES = ROOT / "outputs" / "planner" / "features.csv"
@@ -109,6 +109,53 @@ def test_rank_assignment_is_complete_for_a_small_scene():
     assert sorted(row["rank"] for row in brass) == [1, 2]
     assert [row for row in brass if row["rank"] == 1][0]["kind"] == "a"
     assert [row for row in rows if row["scene"] == "polymer_fine"][0]["rank"] == 1
+
+
+def test_every_nb3sn_row_cites_niobium_and_tin_maps():
+    rows = _rows()
+    nb = [row for row in rows if "Nb" in str(row["material"]) and "Sn" in str(row["material"])]
+    assert len(nb) >= 11
+    for row in nb:
+        assert "EDS Nb and Sn maps" in row["channels"]
+        assert channels_for_feature(row) == row["channels"]
+
+
+def test_zinc_query_keeps_zn_rich_phases_and_drops_the_low_count_inclusion():
+    rows = [
+        {
+            "material": "Zn-rich brass phase (consistent with beta-prime brass)",
+            "relief_nm": 40.0,
+            "confidence": 0.7,
+            "area_um2": 10.0,
+            "scene": "brass_main",
+            "sample": "Brass",
+        },
+        {
+            "material": "Inclusion: low Cu and Zn signal (non-brass particle or pit)",
+            "relief_nm": 48.0,
+            "confidence": 0.6,
+            "area_um2": 21.5,
+            "scene": "brass_main",
+            "sample": "Brass",
+        },
+        {
+            "material": "Cu-rich brass phase (consistent with alpha brass)",
+            "relief_nm": 320.0,
+            "confidence": 0.8,
+            "area_um2": 15.0,
+            "scene": "brass_main",
+            "sample": "Brass",
+        },
+    ]
+    hits = apply_query(rows, "zinc")
+    assert hits
+    assert all("zn-rich" in hit["material"].lower() for hit in hits)
+    assert all("Inclusion" not in hit["material"] for hit in hits)
+    cu_hits = apply_query(
+        rows,
+        "Find Cu-rich regions with notable surface relief and recommend where to measure roughness",
+    )
+    assert any("Cu-rich" in hit["material"] for hit in cu_hits)
 
 
 def test_polymer_15kv_pair_stays_unregistered():
