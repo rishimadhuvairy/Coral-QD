@@ -4,7 +4,7 @@
 
 **Purpose:** This procedure ensures that height measurements, material calls, and next-scan recommendations come only from channels that pass the quality control gate, and that every reported number carries its measured uncertainty and limits.
 
-**Overview:** A FusionScope combines a fast wide-view SEM and a slow nanoscale AFM inside one chamber. Images from separate sensors do not line up on stage coordinates alone, bad or uncalibrated files must be stopped before calculation, and slow AFM time should go to the highest-priority `20 x 20 um` tiles. Operators inspect all five stages in the browser workbench (`QC`, `Registration`, `Height`, `Next scan`, and `Stats`) started by `python scripts/run_workbench.py`.
+**Overview:** A FusionScope combines a fast wide-view SEM and a slow nanoscale AFM inside one chamber. Images from separate sensors do not line up on stage coordinates alone, bad or uncalibrated files must be stopped before calculation, and slow AFM time should go to the highest-priority `20 x 20 um` tiles. Operators open one sample at a time in the browser workbench started by `python scripts/run_workbench.py`. The page shows the SEM frame, the AFM height, the reconstructed BSD height where four-quadrant BSD exists, and the EDS map, with the registration shift, height error, and uncertainty beside the pictures. QC failures, the unregistered `15 kV` polymer frame, and the ranked `20 x 20 um` tiles are short tables under the pictures. Wire has no four-quadrant BSD, so no wire height image is drawn. Heights stay comparative, not certified.
 
 ## 1. Pre-session checks
 
@@ -44,7 +44,7 @@ The gate runs these ten rules in order:
 2. Refine the shift from the images with masked normalized cross-correlation and sub-pixel ECC, then record the stage correction in micrometres and the combined uncertainty in nanometres in `outputs/registration/registration_pairs.csv`.
 3. Never call a registration result certified. The package notes state that saved coordinates do not certify pixelwise registration, and the wire notes state that there is no metrology-grade registration claim.
 4. Mark any pair whose normalized cross-correlation stays below `0.2` as `not_registrable`, and do not force a shift. On polymer, the `15 kV` SE frame stays unregistered against the `7.5 kV` SE frame (`NCC = 0.05`).
-5. Check loop closure where three modalities overlap and check an independent landmark where one exists. On wire, the `20 um` AFM, `60 um` Nb EDS, and `60 um` SE loop closes within `173 nm` against a `282 nm` combined uncertainty; on brass, the dark inclusion centroid agrees within `1.52 um`.
+5. Check loop closure where three modalities overlap and check an independent landmark where one exists. On wire, the `20 um` AFM, `60 um` Nb EDS, and `60 um` SE loop closes within `173 nm` against a `276 nm` combined uncertainty; on brass, the dark inclusion centroid agrees within `1.52 um`.
 
 ## 4. Height reconstruction and surface metrology
 
@@ -57,13 +57,13 @@ The gate runs these ten rules in order:
 
 1. Treat all EDS classes as relative calls, not calibrated compositions. Report net-count ratios such as `Cu/(Cu+Zn)` (`0.72` and `0.65` on brass), and never report them as weight percentages.
 2. Check whether EDS responds to surface features before claiming chemical contrast. On polymer, both PS and LDPE are hydrocarbons on silicon, so EDS stays a silicon substrate signal (`r = -0.08` against BSD domains) and cannot tell the two polymers apart.
-3. List every channel that supports each feature call and note any missing modality explicitly. The Nb3Sn wire dataset has no four-quadrant BSD, and the Ta diffusion barrier overlaps the Si K line at `1.74 keV`, which must stay written in the class name.
+3. List every channel that supports each feature call, and keep that list on the feature row in `outputs/planner/features.csv`. A polymer bright-BSD domain is topographic and outside the AFM scan, so its row names BSD contrast and states that Si EDS does not follow the domain (`r = -0.08`). It does not list the C and Si lines. The Nb3Sn wire dataset has no four-quadrant BSD, and the Ta diffusion barrier overlaps the Si K line at `1.74 keV`, which must stay written in the class name. Do not add a polymer spectrum or a second EDS voltage. Leave `polymer_se15kv_to_se7p5kv` unregistered when its NCC is below `0.20`.
 4. Pick the next `20 x 20 um` slow AFM scan from `outputs/planner/next_rois.csv`, preferring high-ranked tiles that combine image contrast and EDS class boundaries in areas that current AFM scans do not already cover.
 
 ## 6. Periodic repeatability and statistical checks
 
 1. After every batch of AFM scans, recompute trace-versus-retrace and acquired-versus-processed differences in `outputs/stats/repeatability.csv`. The baseline brass trace-versus-retrace RMSE is `12.01 nm` (`5.22 nm` median absolute difference); investigate any brass trace-versus-retrace RMSE above `25 nm` before reporting roughness numbers.
-2. Recompute the crossed Gage R&R table (`outputs/stats/gage_summary.csv`) whenever a measurement method is added or changed, and record `%GRR` and `NDC`. On brass block `Sq` across four methods, `%GRR` is `34.9%` and `NDC` is `3.78`. Whenever `%GRR` is above `30%`, report that the methods do not agree closely instead of averaging them.
+2. Recompute the crossed Gage R&R table (`outputs/stats/gage_summary.csv`) whenever a measurement method is added or changed, and record `%GRR` and `NDC`. On brass block `Sq` across four methods, `%GRR` is `25.5%` and `NDC` is `5.35`. A `%GRR` in the `10%` to `30%` range shows moderate disagreement across the four methods, so they should not be treated as interchangeable. Whenever `%GRR` is above `30%`, report that the methods do not agree closely instead of averaging them.
 3. Review the `2^3` factorial results (`outputs/stats/factorial_effects.csv`) and `Cpk` (`0.515`). The `50 nm` upper limit used for `Cpk` is a reporting limit chosen for this project, not a certified product tolerance. Do not copy that `50 nm` limit onto another instrument without setting a real engineering tolerance.
 
 ## 7. Records and archiving
