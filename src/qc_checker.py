@@ -249,7 +249,7 @@ def interpretation_for(ch: CalibratedChannel) -> str:
     if ch.modality == "EDS_MAP":
         return "recorded EDS signal, relative only; not a calibrated concentration"
     if ch.modality == "AFM_HEIGHT":
-        return "AFM height in um; comparative topography, not a certified height standard"
+        return "AFM height in um; comparative topography"
     if ch.modality == "BSD_SFS_HEIGHT":
         return "vendor BSD shape-from-shading height; comparative only (BSD is an experimental channel)"
     if ch.modality in ("BSD", "BSD_COMPOSITION"):

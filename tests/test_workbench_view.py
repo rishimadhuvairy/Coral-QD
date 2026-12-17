@@ -23,20 +23,20 @@ def test_each_sample_has_four_picture_slots_and_wire_has_no_height_image():
     for sample, view in views.items():
         roles = [slot["role"] for slot in view["pictures"]]
         assert roles == ["sem", "afm", "reconstructed", "eds"]
-        assert "comparative, not a certified height standard" in view["beside"]
+        assert "comparative measurement" in view["beside"]
     wire_height = views["Wire"]["pictures"][2]
     assert wire_height["refused"] is True
     assert wire_height["png"] is None
     assert wire_height["channel_id"] is None
     assert wire_height["absent"] == WIRE_HEIGHT_ABSENT
-    assert "no BSD height error" in views["Wire"]["beside"]
+    assert "no four-quadrant BSD" in views["Wire"]["beside"]
     assert "13.4 nm" not in views["Wire"]["beside"]
     for sample in ("Brass", "Polymer"):
         slot = views[sample]["pictures"][2]
         assert slot["refused"] is False
         assert slot["absent"] is None
         assert slot["file"].endswith("_height_um.npy")
-        assert "Comparative, not a certified height standard" in slot["caption"]
+        assert "Comparative height measurement." in slot["caption"]
         assert (FRAME_DIR / slot["file"]).is_file()
 
 

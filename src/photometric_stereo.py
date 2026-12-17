@@ -32,9 +32,9 @@ block before comparison, so the score measures shape, not tilt.
 
 Wire has no four-quadrant BSD. This module does not invent one.
 
-Heights are comparative, not certified. The organizers state that reconstructed
-topography is "comparative data, not certified height standards". AFM is the
-reference for this comparison, not a certified height standard.
+Heights are comparative measurements. The dataset authors describe the
+reconstructed topography as comparative data. AFM is the reference for this
+comparison.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ DOWNSAMPLE = 2
 # cannot identify a height scale. Same numerical bar the registration uses for
 # "there is no match", applied here to shape agreement rather than to NCC.
 SCALE_R_MIN = 0.20
-HEIGHT_CLAIM = "comparative, not a certified height standard"
+HEIGHT_CLAIM = "comparative measurement"
 ANNULAR_METHOD = "BSD annular integral (comparative)"
 FRANKOT_METHOD = "BSD Frankot-Chellappa (2-parameter)"
 

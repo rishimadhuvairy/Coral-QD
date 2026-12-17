@@ -1,4 +1,4 @@
-"""Download the Quantum Design FusionScope hackathon package and unpack it.
+"""Download the Quantum Design FusionScope package and unpack it.
 
 The organizers publish one Dropbox folder holding four zip archives. This
 script fetches that folder as a single zip, checks every inner archive against

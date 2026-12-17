@@ -36,8 +36,8 @@ def _(mo):
     mo.vstack([
         mo.md("# Coral-QD"),
         mo.md(
-            "Challenge 1.22. One sample at a time. Heights are comparative, not a certified height standard. "
-            "Registration is not certified."
+            "One sample at a time. Heights are comparative measurements. "
+            "Registration reports the measured shift and its uncertainty."
         ),
         mo.hstack([sample, query]),
     ])
@@ -129,7 +129,7 @@ def _(mo, panel, query, root, tables, view):
         mo.md("Deterministic filter on the full feature table, using the box at the top. No language model."),
         hit_table,
         mo.md("## Comparative AFM surface metrics"),
-        mo.md("Bow, warp, and roughness on the AFM field. Comparative, not a certified height standard."),
+        mo.md("Bow, warp, and roughness on the AFM field. These are comparative measurements."),
         mo.ui.table(view["surface"], page_size=6),
         chart(
             "gage_methods.png",

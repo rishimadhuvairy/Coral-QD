@@ -16,9 +16,8 @@ For each pair (fixed, moving):
 
 The reported **stage offset** is the image-measured correction to the stage prior,
 in micrometres; the **registration uncertainty** is in nanometres. These are
-comparisons between two instruments' coordinate frames. They are not a certified
-registration: the organizers state that saved coordinates "do not independently
-certify pixelwise registration".
+comparisons between two instruments' coordinate frames. Saved coordinates are
+the starting positions for that comparison.
 """
 
 from __future__ import annotations
