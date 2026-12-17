@@ -12,7 +12,7 @@ inside its scene.
 
 Candidate 20 x 20 um tiles are scored by what a slow scan there would add:
 local image contrast and EDS class mixture, reduced where an AFM scan already
-covers the tile. Tiles are ranked, not claimed to be optimal.
+covers the tile. Tiles are ranked by that score.
 
     python -m src.correlative_planner
 """
@@ -104,8 +104,8 @@ def feature_rank_key(row: dict) -> tuple:
 
     A measured AFM relief comes first, largest relief first, because that height
     range is already evidence on the feature. Confidence is next, then area.
-    Kind, material, and position only break remaining ties. A missing relief is
-    not treated as zero height.
+    Kind, material, and position only break remaining ties. A missing relief stays
+    missing, so it stays behind every measured relief.
     """
     relief = finite_number(row.get("relief_nm"))
     return (
@@ -147,12 +147,12 @@ def _eds_phrase(scene: str, kind: str, material: str) -> str:
 
 
 def channels_for_feature(row: dict, polymer_si_r: float = -0.08) -> str:
-    """Channels that support this row's conclusion, not the whole scene.
+    """Channels that support this row's conclusion.
 
-    A polymer bright-BSD domain is topographic and outside the AFM scan. Silicon
-    EDS does not follow those domains, so those rows do not list the C and Si
-    lines. AFM height is listed only where a relief was measured. Wire always
-    records that the dataset has no four-quadrant BSD.
+    A polymer bright-BSD domain is topographic and outside the AFM scan. Its
+    channel list names BSD contrast and records the silicon correlation. AFM
+    height is listed only where a relief was measured. Wire rows record that
+    the dataset has no four-quadrant BSD.
     """
     scene = row["scene"]
     kind = row["kind"]
@@ -173,6 +173,9 @@ def channels_for_feature(row: dict, polymer_si_r: float = -0.08) -> str:
         parts.append(_eds_phrase(scene, kind, material))
     elif kind == "Cu-rich region in the overview":
         parts.append("EDS Cu map")
+
+    if "Nb" in material and "Sn" in material and "EDS Nb and Sn maps" not in parts:
+        parts.append("EDS Nb and Sn maps")
 
     if kind == "EDS material class" or (chemical and not polymer_domain):
         phrase = _eds_phrase(scene, kind, material)
@@ -370,9 +373,13 @@ def apply_query(features: list[dict], text: str) -> list[dict]:
     """Deterministic reading of a request such as 'Cu-rich regions with high relief'."""
     t = text.lower()
     rows = list(features)
-    for word, needle in (("cu", "cu"), ("zinc", "zn"), ("zn", "zn"), ("nb", "nb"), ("tin", "sn"), ("sn", "sn")):
-        if word in t:
-            rows = [r for r in rows if needle in r["material"].lower()]
+    tokens = set(t.replace("-", " ").split())
+    if "zinc" in tokens or "zn" in tokens:
+        rows = [r for r in rows if "zn-rich" in r["material"].lower()]
+    else:
+        for word, needle in (("cu", "cu"), ("nb", "nb"), ("tin", "sn"), ("sn", "sn")):
+            if word in t:
+                rows = [r for r in rows if needle in r["material"].lower()]
     if "relief" in t or "rough" in t:
         have = [r["relief_nm"] for r in rows if r["relief_nm"] is not None]
         if have:

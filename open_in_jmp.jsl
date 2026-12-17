@@ -1,6 +1,6 @@
 // Coral-QD: open the metrology tables in JMP.
 // Run from this directory: File > Open > open_in_jmp.jsl
-// The comparison limit of 50 nm is a reporting choice, not a certified tolerance.
+// The comparison limit of 50 nm is a reporting choice for this project.
 
 here = Get Default Directory();
 grr = Open(here || "outputs/stats/gage_measurements.csv");

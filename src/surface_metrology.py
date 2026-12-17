@@ -15,7 +15,7 @@ mathematics on a micro-field height map:
 
 The input is a height map in micrometres with its pixel pitch. Outputs are in nm
 (heights) and mm (radii). These are comparative metrics on AFM or reconstructed
-height, not certified values.
+height.
 """
 
 from __future__ import annotations

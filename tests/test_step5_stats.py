@@ -41,7 +41,7 @@ def test_pdf_is_two_pages():
     doc = pymupdf.open(path)
     assert doc.page_count == 2
     text = "\n".join(p.get_text() for p in doc)
-    assert "not certified" in text
+    assert "comparative measurements" in text
     assert "quarantined" in text.lower()
     assert "mdB" not in text and "dB" not in text
 

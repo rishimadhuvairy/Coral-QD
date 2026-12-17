@@ -7,8 +7,7 @@ These are the extra metrology layer. They are not part of the challenge scoring.
   measurement method. %GRR and NDC follow the AIAG definitions.
 * Factorial: registration x integrator damping x quadrant subset, eight runs,
   response = Brass hold-out RMSE in nm. ANOVA, effects, and Cpk against a
-  stated 50 nm comparison limit. That limit is a reporting choice, not a
-  certified tolerance.
+  stated 50 nm comparison limit. That limit is a reporting choice for this project.
 
     python -m src.metrology_stats
 """
@@ -116,7 +115,7 @@ def gage_rr(catalog) -> dict:
         "grr_nm": round(grr, 2), "pct_grr": round(100 * grr / tv, 1),
         "ndc": round(1.41 * pv / grr, 2) if grr else float("inf"),
         "note": "Crossed part x method on Brass. Repeatability here is the residual, "
-                "which includes trace/retrace and block noise. Not a certified MSA study.",
+                "which includes trace/retrace and block noise. This is a comparative check of the four height methods.",
     }
     return {"measurements": df, "anova": table, "summary": summary, "model": model}
 
@@ -171,7 +170,7 @@ def factorial(catalog) -> dict:
             "anova": sm_anova(model), "mean_rmse_nm": round(mean, 2), "sd_nm": round(sigma, 2),
             "spec_nm": SPEC_NM, "cpk": round(cpk, 3),
             "cpk_note": f"Cpk uses an upper comparison limit of {SPEC_NM:.0f} nm chosen for this report. "
-                        "It is not a certified tolerance, and a negative Cpk means the mean exceeds it."}
+                        "A negative Cpk means the mean is above that limit."}
 
 
 def _stage_prior_afm(catalog, data: ps.SampleData) -> np.ndarray:
@@ -203,7 +202,7 @@ def _quads(catalog, k: int) -> dict:
 def write_jsl(path) -> None:
     path.write_text("""// Coral-QD: open the metrology tables in JMP.
 // Run from this directory: File > Open > open_in_jmp.jsl
-// The comparison limit of 50 nm is a reporting choice, not a certified tolerance.
+// The comparison limit of 50 nm is a reporting choice for this project.
 
 here = Get Default Directory();
 grr = Open(here || "outputs/stats/gage_measurements.csv");

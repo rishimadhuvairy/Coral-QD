@@ -13,9 +13,8 @@ mixture. The number of classes (1-5) is chosen by BIC; a split is only accepted 
 spatially coherent. Each class is named from a short per-sample list of candidate
 materials by which elements are enriched relative to the field mean.
 
-Everything is relative. The organizers state EDS maps "are recorded signal values,
-not calibrated concentrations", so class names say "consistent with" and the
-reported line ratios are net-count ratios, not wt%.
+Everything is relative. Class names say "consistent with", and the reported
+line ratios are net-count ratios.
 """
 
 from __future__ import annotations
@@ -228,6 +227,10 @@ def _name_class(sample: str, enrich: dict[str, float], total_z: float, dominant:
         for cand in CANDIDATES.get(sample, []):
             if cand.enriched == (dominant,):
                 return cand.name
+    if sample == "Polymer" and dominant == "Si" and (best is None or best_score < 0.5):
+        for cand in CANDIDATES.get("Polymer", []):
+            if cand.enriched == ("Si",):
+                return cand.name
     if best is None or best_score < 0.5:
         return f"{dominant}-dominated region (no listed material fits more closely)"
     return best
@@ -327,12 +330,13 @@ def run_all(catalog=None, out_dir=None) -> dict:
     n_low = int((tot <= np.percentile(tot, 2)).sum())
     brass.notes.append(
         f"{n_low} binned pixels ({n_low * brass.pitch_um ** 2:.1f} um2) are in the lowest 2% of Cu+Zn counts. "
-        "That is the inclusion/pit, and it holds too few counts to name chemically")
+        "That low-count mask is wider than the named inclusion class.")
     poly_field = next(f for f in fields if f.field_id == "polymer_eds_40um")
     corr = polymer_si_vs_domains(poly_field, catalog)
     results["polymer_eds_40um"].notes.append(
-        f"Si substrate signal vs BSD domain contrast: r = {corr:.2f}; PS and LDPE are both hydrocarbons, "
-        "so EDS cannot tell them apart")
+        f"Si substrate signal against BSD domain contrast: r = {corr:.2f}. "
+        "PS and LDPE are both hydrocarbons on a silicon wafer. "
+        "The silicon EDS signal stays a substrate measurement.")
     summary = []
     for res in results.values():
         summary.append({"field_id": res.field_id, "sample": res.sample, "classes": res.k,

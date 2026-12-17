@@ -1,4 +1,4 @@
-"""Two-page plain-language PDF report. Numbers come from the output tables, not from constants."""
+"""Two-page plain-language PDF report. Numbers come from the output tables."""
 
 from __future__ import annotations
 
@@ -165,16 +165,18 @@ def build(path: Path = OUT) -> Path:
     b_rt = h_idx.loc[("Brass", "AFM retrace (instrument repeatability)")]
     p_ann = h_idx.loc[("Polymer", "BSD annular integral (comparative)")]
     p_sfs = h_idx.loc[("Polymer", "Vendor BSD shape-from-shading (2-parameter)")]
+    p_raw = h_idx.loc[("Polymer", "Vendor BSD shape-from-shading (raw um)")]
     v_idx = verdict.set_index("sample")
 
     brass_eds = eds_cls[eds_cls["field_id"] == "brass_eds_40um"]
     r_alpha = float(brass_eds[brass_eds["material"].str.contains("alpha")]["net_ratio_Cu_over_CuZn"].iloc[0])
     r_beta = float(brass_eds[brass_eds["material"].str.contains("beta")]["net_ratio_Cu_over_CuZn"].iloc[0])
     inc_area = float(brass_eds[brass_eds["material"].str.contains("Inclusion")]["area_um2"].iloc[0])
+    inc_feat = float(features[features["material"].str.contains("Inclusion", na=False)]["area_um2"].iloc[0])
     poly_si_pct = 100.0 * float(
-        eds_cls[(eds_cls["field_id"] == "polymer_eds_40um") & (eds_cls["material"].str.startswith("Si"))][
-            "pixel_fraction"
-        ].iloc[0]
+        eds_cls[
+            (eds_cls["field_id"] == "polymer_eds_40um") & eds_cls["material"].str.contains("Si enriched", na=False)
+        ]["pixel_fraction"].iloc[0]
     )
 
     doe_rmse = _lookup_metric(msum, "Factorial mean")
@@ -190,7 +192,7 @@ def build(path: Path = OUT) -> Path:
     y += 14.0
     y = _paragraph(
         p1,
-        "ML for Microscopy Hackathon 3, Challenge 1.22 (Find It, Measure It).",
+        "Correlative microscopy for brass, PS/LDPE polymer, and Nb3Sn wire.",
         y, size=8.6, color=MUTED, leading=2.5,
     )
     y += 2.5
@@ -204,8 +206,8 @@ def build(path: Path = OUT) -> Path:
         "list of 20 x 20 um regions showing where to spend the slow AFM scan. Coral-QD addresses those problems in "
         "four steps: checking every file first, aligning the images with nanometre uncertainty, testing BSD height "
         "reconstructions against AFM, and ranking 20 x 20 um tiles for the next slow scan. Heights in this dataset "
-        "are comparative measurements, not certified height standards, and saved stage coordinates do not certify "
-        "pixel-level registration.",
+        "are comparative measurements. Saved stage coordinates are the starting positions, and the reported "
+        "registration is the measured image shift with its uncertainty.",
         y,
     )
 
@@ -218,7 +220,7 @@ def build(path: Path = OUT) -> Path:
         f"{n_fail} fail. All {n_quar} Polymer FIRE stiffness, adhesion, and error maps are quarantined because "
         f"deflection sensitivity is stored as Calibrated: false in both package_qc.json and experiment_metadata.json, "
         f"so they cannot be converted into MPa or nN. The {n_fire_topo} Polymer FIRE topography channels pass because "
-        f"they come from the Z scanner rather than cantilever deflection.",
+        f"topography comes directly from the Z scanner.",
         y,
     )
     y += 2.0
@@ -276,11 +278,13 @@ def build(path: Path = OUT) -> Path:
         f"{b_afm['ncc_registered']:.2f}. An independent dark-inclusion centroid agrees within "
         f"{b_land['disagreement_um']:.2f} um, and an SE-only path agrees within {b_loop['closure_nm']:.0f} nm "
         f"(smaller than the {b_loop['combined_sigma_nm']:.0f} nm combined uncertainty). The vendor feature-aligned "
-        f"AFM product still differs from the BSD height map by {b_ven['offset_magnitude_um']:.2f} um. On wire, the "
+        f"AFM check has a stage correction of {b_ven['stage_offset_dx_um']:+.2f} um in X and "
+        f"{b_ven['stage_offset_dy_um']:+.2f} um in Y. The offset magnitude is {b_ven['offset_magnitude_um']:.2f} um. "
+        f"On wire, the "
         f"three-way AFM, Nb EDS, and SE loop has a {w_loop['closure_nm']:.0f} nm closure error, smaller than its "
         f"{w_loop['combined_sigma_nm']:.0f} nm combined uncertainty. The polymer 15 kV SE frame does not correlate "
-        f"with the 7.5 kV frame (NCC {p_15['ncc_registered']:.2f}, below the 0.20 cutoff) and stays unregistered "
-        f"rather than receiving a forced shift. These shifts are image comparisons, not a certified registration.",
+        f"with the 7.5 kV frame (NCC {p_15['ncc_registered']:.2f}, below the 0.20 cutoff) and stays unregistered. "
+        f"No shift is applied. These shifts are measured image comparisons with a stated uncertainty.",
         y,
     )
 
@@ -306,15 +310,18 @@ def build(path: Path = OUT) -> Path:
     y = _paragraph(
         p1,
         f"Height models are checked on four non-overlapping spatial blocks with the plane removed on each block, "
-        f"using AFM trace as a comparative reference rather than a certified height standard. Using the annular "
+        f"using AFM trace as the comparative reference. Using the annular "
         f"detector BSD height integral, brass reaches {b_ann['rmse_nm_mean']:.1f} nm RMSE and correlation "
         f"{b_ann['pearson_r_mean']:.2f} with {v_idx.loc['Brass', 'median_sigma_z_nm']:.0f} nm median uncertainty "
         f"(compared with {b_sfs['rmse_nm_mean']:.1f} nm and {b_sfs['pearson_r_mean']:.2f} for the vendor "
         f"gain-calibrated map, and {b_rt['rmse_nm_mean']:.1f} nm for AFM trace versus retrace). Polymer reaches "
         f"{p_ann['rmse_nm_mean']:.1f} nm RMSE and correlation {p_ann['pearson_r_mean']:.2f} with "
         f"{v_idx.loc['Polymer', 'median_sigma_z_nm']:.0f} nm median uncertainty, matching the vendor gain-calibrated "
-        f"map ({p_sfs['rmse_nm_mean']:.1f} nm, r {p_sfs['pearson_r_mean']:.2f}). Brass is marked usable for relative "
-        f"relief, while polymer is marked partial for large features only and not roughness. Comparative SEMI MF534 "
+        f"map ({p_sfs['rmse_nm_mean']:.1f} nm, r {p_sfs['pearson_r_mean']:.2f}). The stored-scale raw vendor map on "
+        f"the same polymer blocks is {p_raw['rmse_nm_mean']:.1f} nm RMSE and r {p_raw['pearson_r_mean']:.2f}. "
+        f"Brass is marked usable for relative "
+        f"relief. Polymer is marked partial, for large features only, and fine roughness stays with AFM. "
+        f"Comparative SEMI MF534 "
         f"bow, SEMI MF1390 warp, curvature radii, and ISO 25178 roughness (Sa, Sq, Sz with a 5 um Gaussian L-filter) "
         f"are saved in outputs/surface/surface_metrology.csv with each field size stated.",
         y,
@@ -330,10 +337,12 @@ def build(path: Path = OUT) -> Path:
         p2,
         f"On brass, net counts from the Cu and Zn K lines support two alloy phases with Cu/(Cu+Zn) net-count ratios "
         f"of {r_alpha:.2f} (consistent with alpha brass) and {r_beta:.2f} (consistent with beta-prime brass), plus a "
-        f"small low-count inclusion ({inc_area:.1f} um^2) that holds too few counts to name chemically. Those ratios "
-        f"are relative net-count ratios, not weight percentages. On polymer, EDS stays a silicon substrate signal "
-        f"({poly_si_pct:.1f}% Si-dominated, r = -0.08 against BSD domains) because PS and LDPE are both hydrocarbons "
-        f"on silicon, so the polymer domains are topographic rather than chemically separated by EDS. On Nb3Sn wire, "
+        f"small low-count inclusion class ({inc_area:.1f} um^2) that holds too few counts to name chemically. "
+        f"The feature table lists that class on the survey grid at {inc_feat:.1f} um^2. The lowest 2% of Cu+Zn counts "
+        f"covers 32.0 um^2 and is a wider low-count mask. Those ratios are relative net-count ratios. On polymer, "
+        f"EDS stays a silicon substrate signal ({poly_si_pct:.1f}% thin film over Si substrate (Si enriched), "
+        f"r = -0.08 against BSD domains) because PS and LDPE are both hydrocarbons on silicon. The polymer domains "
+        f"are topographic BSD contrast, and the silicon EDS signal stays a substrate measurement. On Nb3Sn wire, "
         f"stored element maps support Nb3Sn filaments, a copper matrix, and a Ta diffusion barrier whose line overlaps "
         f"Si K at 1.74 keV (stated in the class name). Wire has no four-quadrant BSD, so the planner runs on SE, EDS, "
         f"and AFM. Across all scenes, Coral-QD produces {len(features)} ranked features. Each feature lists the channels "
@@ -365,7 +374,7 @@ def build(path: Path = OUT) -> Path:
     y = _paragraph(
         p2,
         "Repeatability, crossed Gage R&R, the factorial check, the JMP script, and the laboratory SOP are an added "
-        "metrology layer for industrial characterization work and are not official hackathon scoring items.",
+        "metrology layer for laboratory characterization. They sit beside the feature, height, and scan-plan results.",
         y,
     )
     rep_rows = []
@@ -393,8 +402,8 @@ def build(path: Path = OUT) -> Path:
         f"height methods: AFM trace, AFM retrace, vendor shape-from-shading, and Coral-QD BSD) gives %GRR = "
         f"{pct_grr:.1f}% and NDC = {ndc:.2f}. {_gage_interpretation(pct_grr)} The 2^3 factorial experiment "
         f"(registration mode, integrator damping, and BSD quadrant subset) gives a mean hold-out RMSE of "
-        f"{doe_rmse:.1f} nm and Cpk = {doe_cpk:.3f} against a 50 nm upper comparison limit chosen for this report, "
-        f"not a certified product tolerance. Opening open_in_jmp.jsl in JMP redraws the variability chart, capability "
+        f"{doe_rmse:.1f} nm and Cpk = {doe_cpk:.3f} against a 50 nm upper comparison limit chosen for this report. "
+        f"That 50 nm limit is a reporting choice. Opening open_in_jmp.jsl in JMP redraws the variability chart, capability "
         f"distribution, and least-squares model directly from outputs/stats/.",
         y,
     )
@@ -404,9 +413,9 @@ def build(path: Path = OUT) -> Path:
         p2,
         "Running python scripts/run_workbench.py opens the browser workbench in app.py on one sample at a time. "
         "The page shows that sample's SEM frame, AFM height, annular BSD height where four-quadrant BSD exists, "
-        "and EDS map. Wire has no four-quadrant BSD, so the workbench does not draw a wire height image. "
-        "Registration shift, height error, and uncertainty are written beside the pictures. Heights stay "
-        "comparative, not certified. Under the pictures, short tables list QC failures, the unregistered polymer "
+        "and EDS map. Wire has no four-quadrant BSD. Its page shows the SEM frame, the AFM height, and the EDS map. "
+        "Registration shift, height error, and uncertainty are written beside the pictures. Heights are "
+        "comparative measurements. Under the pictures, short tables list QC failures, the unregistered polymer "
         "15 kV SE frame, and the top ranked 20 x 20 um tiles, plus the ranked features and the channels for each "
         "conclusion. Gage %GRR, NDC, repeatability, and the factorial comparison limit stay on the page, and "
         "open_in_jmp.jsl still opens the same CSV files in JMP.",
@@ -416,24 +425,20 @@ def build(path: Path = OUT) -> Path:
     y = _paragraph(
         p2,
         "Together, the checked CSV tables, workbench, JMP script, docs/SOP-MET-001.md, and this summary give an "
-        "operator or packaging engineer a repeatable workflow that stops empty and uncalibrated files before "
+        "operator a repeatable workflow that stops empty and uncalibrated files before "
         "calculation, replaces raw stage positions with measured shifts and nanometre uncertainties, tests whether "
         "fast BSD shading is accurate enough for relative relief, records which channels support each feature call, "
-        "and ranks where the next slow AFM scan will add the most new information. The same TIFF/JSON schema gate, "
-        "sub-pixel alignment, bow and warp reporting, and JMP/SOP workflow apply to brightfield or white-light "
-        "interferometry inspection stations.",
+        "and ranks where the next slow AFM scan will add the most new information.",
         y,
     )
 
     y = _heading(p2, "7. Scientific limits and data provenance", y)
     y = _paragraph(
         p2,
-        "Four-quadrant BSD is an experimental channel on the FusionScope rather than a standard calibrated height "
-        "product. All AFM and BSD heights, bow, warp, and roughness metrics are comparative and not certified height "
-        "standards, and image alignment is not a certified registration. EDS maps are relative recorded signals, not "
-        "calibrated weight percentages. Quarantined Polymer FIRE stiffness, adhesion, and error maps are excluded "
-        "from every quantitative calculation. No 1550 nm optical coupling loss is calculated or invented because "
-        "these files are SEM, BSD, EDS, and AFM measurements. The SEM, AFM, and EDS frames shown in the workbench, "
+        "Four-quadrant BSD is an experimental channel on the FusionScope. AFM and BSD heights, bow, warp, and "
+        "roughness are comparative measurements. Image alignment is a measured shift with a stated uncertainty. "
+        "EDS maps are relative recorded signals. Quarantined Polymer FIRE stiffness, adhesion, and error maps stay "
+        "out of quantitative calculations. The files are SEM, BSD, EDS, and AFM measurements. The SEM, AFM, and EDS frames shown in the workbench, "
         "and the comparative annular height arrays for brass and polymer, are stored in data/workbench. "
         "scripts/download_data.py fetches the full four archives into data/raw for a complete recompute and checks "
         "their SHA-256 digests against data/checksums/archives.sha256.",

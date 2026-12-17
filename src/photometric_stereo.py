@@ -1,7 +1,7 @@
 """Surface height from the four BSD quadrants, validated against AFM with spatial blocks.
 
-The shipping reconstruction uses the annular four-quadrant detector, not a free
-choice of axis pairs:
+The shipping reconstruction uses the annular four-quadrant detector. The axis
+layout follows the stored azimuths:
 
 * Each quadrant is dark-subtracted by the stored detector offset, then divided
   by its own median so the four gains match.
@@ -11,30 +11,30 @@ choice of axis pairs:
   sign flipped, because the TIFF origin is the upper left and row increases
   opposite the detector +Y.
 * Those slopes are integrated with an even extension of Frankot-Chellappa so
-  the surface is not forced to be periodic. A periodic integral of the brass
+  the integral stays free of a periodic wrap. A periodic integral of the brass
   inclusion invents an opposite bowl in the flat half of the field.
 * On each training block, a gain and a quadratic form are fit to AFM. The
-  quadratic is the low-frequency term the slope integral does not determine.
-  If that block's correlation with AFM is below 0.20, the block has not
-  identified a scale (the brass bottom half is nearly flat) and the gain stays
-  the geometric lever arm of the annulus: pixel pitch times R_c / H, where
+  quadratic is the low-frequency term left free by the slope integral.
+  If that block's correlation with AFM is below 0.20, the gain stays
+  the geometric lever arm of the annulus (the brass bottom half is nearly flat):
+  pixel pitch times R_c / H, where
   R_c is the area centroid of the ring between the stored inner and outer
   radii and H is the stored detector height.
 
 The two-parameter Frankot-Chellappa map (eight axis conventions, one gain and
-one offset) is still scored on the same folds. It is the baseline that does
-not agree with AFM. It is not the map this module returns.
+one offset) is still scored on the same folds. It is the baseline whose
+hold-out error stays above the vendor map. This module returns the annular integral.
 
 Validation never mixes neighbouring pixels between train and test. The AFM
 overlap is cut into left/right halves and top/bottom halves; each fold trains
 on one half and tests on the other. Both maps are plane-levelled on the test
-block before comparison, so the score measures shape, not tilt.
+block before comparison, so the score measures shape after the plane is removed.
 
-Wire has no four-quadrant BSD. This module does not invent one.
+Wire has no four-quadrant BSD, so this module leaves that sample without a BSD height map.
 
-Heights are comparative, not certified. The organizers state that reconstructed
-topography is "comparative data, not certified height standards". AFM is the
-reference for this comparison, not a certified height standard.
+Heights are comparative measurements. The dataset authors describe the
+reconstructed topography as comparative data. AFM is the reference for this
+comparison.
 """
 
 from __future__ import annotations
@@ -52,11 +52,10 @@ from src.ingest import CalibratedChannel
 GEOMETRIES = [(layout, swap, sign) for layout in ("pairs", "axes") for swap in (False, True) for sign in (1, -1)]
 LAMBDA = 1e-4
 DOWNSAMPLE = 2
-# A training block below this correlation has not shown the AFM shape, so it
-# cannot identify a height scale. Same numerical bar the registration uses for
-# "there is no match", applied here to shape agreement rather than to NCC.
+# A training block below this correlation keeps the geometric lever-arm gain.
+# The 0.20 cutoff matches the registration cutoff, applied here to shape agreement.
 SCALE_R_MIN = 0.20
-HEIGHT_CLAIM = "comparative, not a certified height standard"
+HEIGHT_CLAIM = "comparative measurement"
 ANNULAR_METHOD = "BSD annular integral (comparative)"
 FRANKOT_METHOD = "BSD Frankot-Chellappa (2-parameter)"
 
@@ -115,13 +114,13 @@ def frankot_chellappa(p: np.ndarray, q: np.ndarray, lam: float = LAMBDA) -> np.n
 
 
 def integrate_slopes(p: np.ndarray, q: np.ndarray, lam: float = 0.0) -> np.ndarray:
-    """Integrate slopes without forcing the surface to be periodic.
+    """Integrate slopes while leaving the surface free of a periodic wrap.
 
     p is reflected as an odd function in x and q as an odd function in y, then
     Frankot-Chellappa runs on the doubled array. The extension is even in the
     height, which is the boundary a real AFM overlap has. Cropping back removes
     the mirror. A periodic integral of a one-sided bump builds a compensating
-    bowl on the other side; this extension does not.
+    bowl on the other side. This extension leaves that bowl out.
     """
     p = np.asarray(p, np.float64)
     q = np.asarray(q, np.float64)
@@ -181,8 +180,8 @@ def calibrate_height(rec: np.ndarray, ref: np.ndarray, mask: np.ndarray, gain_pr
     """Gain plus quadratic form on ``mask``.
 
     Returns (height_um, gain, source). ``source`` is ``afm`` when the block
-    correlates with the reference, and ``geometric`` when it does not: the gain
-    is then the annulus lever arm and only the quadratic is fit.
+    correlates with the reference. Below that correlation, ``source`` is
+    ``geometric``: the gain is the annulus lever arm and only the quadratic is fit.
     """
     cols = _form_design(np.asarray(rec, np.float64))
     ref64 = np.asarray(ref, np.float64)
@@ -396,8 +395,8 @@ def reliability_verdict(summary) -> str:
     if r >= 0.7 and skill >= 0.25:
         return "usable for relative relief (shape) with the stated uncertainty"
     if r >= 0.4:
-        return "partial: large features only; not reliable for roughness"
-    return "not reliable: AFM or the vendor reconstruction should be used instead"
+        return "partial: large features only; use AFM for fine roughness"
+    return "limited: use AFM or the vendor shape-from-shading map, and keep this BSD height as a comparative check"
 
 
 def run_all(catalog=None, out_dir=None) -> dict:
