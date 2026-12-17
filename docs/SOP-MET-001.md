@@ -26,7 +26,7 @@ Run `python -m src.qc_checker` to evaluate all 111 channels. Each channel receiv
 The gate runs these ten rules in order:
 
 1. Check that the JSON sidecar parses into a known schema and declares the same pixel shape as the TIFF image.
-2. Check that non-mask channels store unrescaled `float32` values rather than 8-bit or 16-bit integer rescalings.
+2. Check that non-mask channels store unrescaled `float32` TIFF values in their original physical units.
 3. Check that finite, positive micrometre-per-pixel calibration exists in X and Y, and raise a warning if pixel aspect anisotropy is above `1%` (such as `3.65%` on the `700 um` wire overview).
 4. Check the NaN pixel fraction: any NaN pixel in a primary channel raises a warning, and more than `50%` NaN causes the channel to fail (stopping the two `100%` NaN brass raw files and the `51.0%` NaN wire survey frame `r00_sem_se`), while resampled derived products may contain NaN outside their valid overlap.
 5. Check that the stored minimum and maximum values in the sidecar match the array values within `0.1%` of the signal range.
@@ -36,7 +36,7 @@ The gate runs these ten rules in order:
 9. Quarantine every cantilever-deflection channel whenever the stored deflection sensitivity reads `Calibrated: false`.
 10. Raise a warning on duplicate scan pairs whenever two primary height exports from one sample hold the same scan (`NCC > 0.95`) under different stated scan widths, catching the wire AFM file labelled `60 um` that matches the `20 um` scan (`NCC = 0.977`).
 
-**Polymer FIRE quarantine rule:** All 10 Polymer FIRE stiffness, adhesion, and error maps are quarantined because both `package_qc.json` and `experiment_metadata.json` store deflection sensitivity as `Calibrated: false`. The 4 Polymer FIRE topography channels stay usable because topography comes from the Z scanner rather than cantilever deflection. Operators must never convert a quarantined FIRE map into MPa or nN.
+**Polymer FIRE quarantine rule:** All 10 Polymer FIRE stiffness, adhesion, and error maps are quarantined because both `package_qc.json` and `experiment_metadata.json` store deflection sensitivity as `Calibrated: false`. The 4 Polymer FIRE topography channels stay usable because topography comes directly from the Z scanner. Operators must never convert a quarantined FIRE map into MPa or nN.
 
 ## 3. Cross-modal registration
 
@@ -50,7 +50,7 @@ The gate runs these ten rules in order:
 
 1. Use AFM trace height as the comparative reference. State that heights in this dataset are comparative measurements.
 2. Compute the comparative four-quadrant BSD height map using the annular detector geometry and validate it on four non-overlapping spatial blocks with the plane removed, so training and test regions never share pixels.
-3. Read `outputs/surface/bsd_reconstruction_verdict.csv` before using any BSD height map. On brass, the comparative BSD map gives `13.4 nm` mean hold-out RMSE and correlation `0.82` with `15 nm` median uncertainty (against `14.6 nm` and correlation `0.80` for the vendor gain-calibrated map), and is marked usable for relative relief. On polymer, the comparative BSD map gives `10.0 nm` mean hold-out RMSE and correlation `0.50` with `10 nm` median uncertainty (matching the vendor gain-calibrated map at `10.0 nm` and correlation `0.50`). The stored-scale raw vendor map on the same polymer blocks is `9.6 nm` RMSE and correlation `0.50`. The polymer map is marked partial for large features only. If any future run receives a `not reliable` verdict, report the AFM measurement and the vendor shape-from-shading comparison, and keep the BSD output as a comparative check.
+3. Read `outputs/surface/bsd_reconstruction_verdict.csv` before using any BSD height map. On brass, the comparative BSD map gives `13.4 nm` mean hold-out RMSE and correlation `0.82` with `15 nm` median uncertainty (against `14.6 nm` and correlation `0.80` for the vendor gain-calibrated map), and is marked usable for relative relief. On polymer, the comparative BSD map gives `10.0 nm` mean hold-out RMSE and correlation `0.50` with `10 nm` median uncertainty (matching the vendor gain-calibrated map at `10.0 nm` and correlation `0.50`). The stored-scale raw vendor map on the same polymer blocks is `9.6 nm` RMSE and correlation `0.50`. The polymer verdict is `partial: large features only; use AFM for fine roughness`. If a future run is marked `limited`, report the AFM measurement and the vendor shape-from-shading comparison, and keep the BSD output as a comparative check.
 4. Treat SEMI MF534 bow, SEMI MF1390 warp, curvature radii, and ISO 25178 areal roughness (`Sa`, `Sq`, `Sz`) in `outputs/surface/surface_metrology.csv` as comparative metrics on the field of view. Always state the field size and the `5 um` Gaussian L-filter cutoff next to `Sa`, `Sq`, and `Sz`.
 
 ## 5. Material classification and next-scan planning
@@ -63,7 +63,7 @@ The gate runs these ten rules in order:
 ## 6. Periodic repeatability and statistical checks
 
 1. After every batch of AFM scans, recompute trace-versus-retrace and acquired-versus-processed differences in `outputs/stats/repeatability.csv`. The baseline brass trace-versus-retrace RMSE is `12.01 nm` (`5.22 nm` median absolute difference); investigate any brass trace-versus-retrace RMSE above `25 nm` before reporting roughness numbers.
-2. Recompute the crossed Gage R&R table (`outputs/stats/gage_summary.csv`) whenever a measurement method is added or changed, and record `%GRR` and `NDC`. On brass block `Sq` across four methods, `%GRR` is `25.5%` and `NDC` is `5.35`. A `%GRR` in the `10%` to `30%` range shows moderate disagreement across the four methods, so they should not be treated as interchangeable. Whenever `%GRR` is above `30%`, report that the methods do not agree closely instead of averaging them.
+2. Recompute the crossed Gage R&R table (`outputs/stats/gage_summary.csv`) whenever a measurement method is added or changed, and record `%GRR` and `NDC`. On brass block `Sq` across four methods, `%GRR` is `25.5%` and `NDC` is `5.35`. A `%GRR` in the `10%` to `30%` range shows moderate disagreement across the four methods, so they should not be treated as interchangeable. Whenever `%GRR` is above `30%`, report the spread between the methods and keep each method's measurement separate.
 3. Review the `2^3` factorial results (`outputs/stats/factorial_effects.csv`) and `Cpk` (`0.515`). The `50 nm` upper limit used for `Cpk` is a reporting limit chosen for this project. Set a separate engineering tolerance before using that `50 nm` limit on another instrument.
 
 ## 7. Records and archiving

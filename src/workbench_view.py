@@ -299,8 +299,8 @@ def _picture_specs(sample: str) -> list[dict]:
                 "file": "polymer_sem_7p5kv.tif",
                 "caption": (
                     "SEM secondary electron at 7.5 kV, data/workbench/polymer_sem_7p5kv.tif "
-                    "(polymer_fine/sem_se_7p5kV). The 15 kV frame is not this picture. "
-                    "It stays in the unregistered table."
+                    "(polymer_fine/sem_se_7p5kV). This panel shows the 7.5 kV scan. "
+                    "The 15 kV scan stays separate and unaligned in the unregistered table."
                 ),
             },
             {
@@ -369,7 +369,7 @@ def _picture_specs(sample: str) -> list[dict]:
                 "Nested 20 um AFM height, data/workbench/wire_afm_20um.tif "
                 "(wire_60um/afm_topography_retrace_20um_500px). "
                 "Comparative height measurement. "
-                "The file labelled 60 um is the same scan and is not shown again."
+                "The file labelled 60 um holds the same scan, so this panel covers both."
             ),
         },
         {

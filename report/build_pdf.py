@@ -1,4 +1,4 @@
-"""Two-page plain-language PDF report. Numbers come from the output tables, not from constants."""
+"""Two-page plain-language PDF report. Numbers come from the output tables."""
 
 from __future__ import annotations
 
@@ -220,7 +220,7 @@ def build(path: Path = OUT) -> Path:
         f"{n_fail} fail. All {n_quar} Polymer FIRE stiffness, adhesion, and error maps are quarantined because "
         f"deflection sensitivity is stored as Calibrated: false in both package_qc.json and experiment_metadata.json, "
         f"so they cannot be converted into MPa or nN. The {n_fire_topo} Polymer FIRE topography channels pass because "
-        f"they come from the Z scanner rather than cantilever deflection.",
+        f"topography comes directly from the Z scanner.",
         y,
     )
     y += 2.0
@@ -320,7 +320,8 @@ def build(path: Path = OUT) -> Path:
         f"map ({p_sfs['rmse_nm_mean']:.1f} nm, r {p_sfs['pearson_r_mean']:.2f}). The stored-scale raw vendor map on "
         f"the same polymer blocks is {p_raw['rmse_nm_mean']:.1f} nm RMSE and r {p_raw['pearson_r_mean']:.2f}. "
         f"Brass is marked usable for relative "
-        f"relief. Polymer is marked partial, for large features only. Comparative SEMI MF534 "
+        f"relief. Polymer is marked partial, for large features only, and fine roughness stays with AFM. "
+        f"Comparative SEMI MF534 "
         f"bow, SEMI MF1390 warp, curvature radii, and ISO 25178 roughness (Sa, Sq, Sz with a 5 um Gaussian L-filter) "
         f"are saved in outputs/surface/surface_metrology.csv with each field size stated.",
         y,

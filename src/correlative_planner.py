@@ -104,8 +104,8 @@ def feature_rank_key(row: dict) -> tuple:
 
     A measured AFM relief comes first, largest relief first, because that height
     range is already evidence on the feature. Confidence is next, then area.
-    Kind, material, and position only break remaining ties. A missing relief is
-    not treated as zero height.
+    Kind, material, and position only break remaining ties. A missing relief stays
+    missing, so it stays behind every measured relief.
     """
     relief = finite_number(row.get("relief_nm"))
     return (
@@ -147,12 +147,12 @@ def _eds_phrase(scene: str, kind: str, material: str) -> str:
 
 
 def channels_for_feature(row: dict, polymer_si_r: float = -0.08) -> str:
-    """Channels that support this row's conclusion, not the whole scene.
+    """Channels that support this row's conclusion.
 
-    A polymer bright-BSD domain is topographic and outside the AFM scan. Silicon
-    EDS does not follow those domains, so those rows do not list the C and Si
-    lines. AFM height is listed only where a relief was measured. Wire always
-    records that the dataset has no four-quadrant BSD.
+    A polymer bright-BSD domain is topographic and outside the AFM scan. Its
+    channel list names BSD contrast and records the silicon correlation. AFM
+    height is listed only where a relief was measured. Wire rows record that
+    the dataset has no four-quadrant BSD.
     """
     scene = row["scene"]
     kind = row["kind"]
