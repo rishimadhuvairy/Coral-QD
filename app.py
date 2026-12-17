@@ -66,7 +66,7 @@ def _(mo, sample, tables):
 
 
 @app.cell
-def _(mo, panel, query, tables, view):
+def _(mo, panel, query, root, tables, view):
     import pandas as pd
     from src.correlative_planner import apply_query
 
@@ -85,8 +85,23 @@ def _(mo, panel, query, tables, view):
         hit_table = mo.ui.table(hit_frame[keep], page_size=6)
     else:
         hit_table = mo.md("No feature matches that query.")
+
+    def chart(filename, sentence):
+        path = root / "outputs" / "figures" / filename
+        parts = [mo.md(sentence)]
+        if path.is_file():
+            parts.append(mo.image(src=str(path)))
+        else:
+            parts.append(mo.md(f"Chart file `outputs/figures/{filename}` is not in this checkout."))
+        return mo.vstack(parts)
+
     rows = [
         panel,
+        chart(
+            "height_rmse.png",
+            "Hold-out RMSE against AFM for each height method. "
+            "The annular integral is the comparative BSD height.",
+        ),
         mo.md(view["qc_line"]),
         mo.md("## QC failures"),
     ]
@@ -94,6 +109,10 @@ def _(mo, panel, query, tables, view):
         rows.append(mo.md(view["failure_note"]))
     else:
         rows.append(mo.ui.table(view["failures"], page_size=6))
+    rows.append(chart(
+        "qc_status.png",
+        "Channel counts by sample and QC status: pass, warn, quarantine, and fail.",
+    ))
     rows += [
         mo.md("## Unregistered 15 kV polymer frame"),
         mo.md(view["unregistered_note"]),
@@ -112,6 +131,10 @@ def _(mo, panel, query, tables, view):
         mo.md("## Comparative AFM surface metrics"),
         mo.md("Bow, warp, and roughness on the AFM field. Comparative, not a certified height standard."),
         mo.ui.table(view["surface"], page_size=6),
+        chart(
+            "gage_methods.png",
+            "Mean brass block roughness (Sq) for the four height methods in the Gage study.",
+        ),
         mo.md("## Recorded numbers"),
         mo.md(view["scored"]),
         mo.md("JMP: open `open_in_jmp.jsl` from the repo root. The laboratory procedure is `docs/SOP-MET-001.md`."),
