@@ -135,6 +135,29 @@ def test_tables_under_the_pictures_keep_failures_tiles_and_ranks():
     assert "Sa_nm" in views["Brass"]["surface"].columns
 
 
+def test_height_chart_labels_do_not_stack_on_one_axis():
+    import pandas as pd
+
+    from src.build_outputs import height_bar_labels
+
+    table = pd.read_csv(ROOT / "outputs" / "surface" / "height_validation_summary.csv")
+    labels = height_bar_labels(table)
+    assert len(labels) == len(table)
+    assert len(set(labels)) == len(labels)
+    assert all("\n" not in label and len(label) <= 40 for label in labels)
+    assert "Brass, annular integral" in labels
+    assert "Polymer, vendor SFS, raw" in labels
+
+
+def test_summary_charts_are_on_the_workbench_page():
+    text = (ROOT / "app.py").read_text()
+    for name in ("height_rmse.png", "qc_status.png", "gage_methods.png"):
+        path = ROOT / "outputs" / "figures" / name
+        assert path.is_file() and path.stat().st_size > 1000
+        assert name in text
+    assert text.index("height_rmse.png") < text.index("qc_status.png") < text.index("gage_methods.png")
+
+
 def test_array_preview_is_a_png_without_dropping_nan_pixels():
     rng = np.arange(16, dtype=np.float32).reshape(4, 4)
     rng[0, 0] = np.nan

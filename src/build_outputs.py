@@ -23,6 +23,25 @@ def _save(fig, path):
     print(path.relative_to(ingest.REPO))
 
 
+_HEIGHT_SHORT = {
+    "AFM retrace (instrument repeatability)": "AFM retrace",
+    "BSD Frankot-Chellappa (2-parameter)": "Frankot-Chellappa",
+    "BSD annular integral (comparative)": "annular integral",
+    "Flat surface (baseline)": "flat baseline",
+    "Vendor BSD shape-from-shading (2-parameter)": "vendor SFS",
+    "Vendor BSD shape-from-shading (raw um)": "vendor SFS, raw",
+}
+
+
+def height_bar_labels(table: pd.DataFrame) -> list[str]:
+    """One short line per bar, so the category names do not overlap."""
+    labels = []
+    for _, row in table.iterrows():
+        short = _HEIGHT_SHORT.get(str(row["method"]), str(row["method"]))
+        labels.append(f"{row['sample']}, {short}")
+    return labels
+
+
 def figures():
     out = ingest.REPO / "outputs" / "figures"
     qc = pd.read_csv(ingest.REPO / "outputs" / "qc" / "qc_channels.csv")
@@ -36,13 +55,14 @@ def figures():
     _save(fig, out / "qc_status.png")
 
     h = pd.read_csv(ingest.REPO / "outputs" / "surface" / "height_validation_summary.csv")
-    h["method"] = h["method"].str.replace(" (2-parameter)", "", regex=False).str.replace(" (instrument repeatability)", "", regex=False)
-    fig, ax = plt.subplots(figsize=(6.2, 3.4))
-    for sample, g in h.groupby("sample"):
-        ax.bar([f"{sample}\n{m}" for m in g["method"]], g["rmse_nm_mean"], label=sample)
-    ax.set_ylabel("hold-out RMSE (nm)")
+    labels = height_bar_labels(h)
+    colors = [{"Brass": "#1f77b4", "Polymer": "#ff7f0e"}.get(s, "#333333") for s in h["sample"]]
+    fig, ax = plt.subplots(figsize=(7.2, 4.8))
+    ax.barh(labels[::-1], h["rmse_nm_mean"].tolist()[::-1], color=colors[::-1])
+    ax.set_xlabel("hold-out RMSE (nm)")
     ax.set_title("Height vs AFM, spatial blocks")
-    ax.tick_params(axis="x", labelsize=6)
+    ax.tick_params(axis="y", labelsize=9)
+    ax.set_xlim(0, max(h["rmse_nm_mean"]) * 1.08)
     _save(fig, out / "height_rmse.png")
 
     g = pd.read_csv(ingest.REPO / "outputs" / "stats" / "gage_measurements.csv")
