@@ -46,6 +46,48 @@ def test_every_feature_has_a_mechanism_evidence_and_confidence(built):
         assert "nN" not in row["channels"]
 
 
+def test_every_feature_is_ranked_inside_its_scene(built):
+    grouped = {}
+    for row in built["features"]:
+        assert isinstance(row["rank"], int) and row["rank"] >= 1
+        grouped.setdefault(row["scene"], []).append(row)
+    assert len(built["features"]) > len(built["query_hits"])
+    for rows in grouped.values():
+        assert sorted(row["rank"] for row in rows) == list(range(1, len(rows) + 1))
+        ordered = sorted(rows, key=lambda row: row["rank"])
+        keys = [planner.feature_rank_key(row) for row in ordered]
+        assert keys == sorted(keys)
+
+
+def test_channel_list_follows_each_conclusion(built):
+    polymer = [row for row in built["features"] if row["scene"] == "polymer_fine"]
+    assert len({row["channels"] for row in polymer}) > 1
+    domains = [row for row in polymer if row["kind"] == "bright BSD domain"]
+    assert domains
+    r_text = f"r = {built['eds']['polymer_si_domain_r']:.2f}"
+    for row in domains:
+        assert "BSD composition (experimental)" in row["channels"]
+        assert r_text in row["channels"]
+        assert "outside the AFM scan" in row["channels"]
+        assert "EDS C and Si" not in row["channels"]
+        assert "AFM height" not in row["channels"]
+        assert "FIRE" not in row["channels"]
+        assert "kV" not in row["channels"]
+    for row in built["features"]:
+        if row["sample"] == "Wire":
+            assert "no 4Q-BSD" in row["channels"]
+        relief = row["relief_nm"]
+        missing = relief is None or relief != relief
+        if row["scene"] == "wire_60um" and missing:
+            assert "AFM height" not in row["channels"]
+            assert "outside the nested AFM field" in row["channels"]
+        if row["scene"] == "wire_60um" and not missing and "topographic" in row["primary_contrast_mechanism"]:
+            assert "AFM height on the nested 20 um field" in row["channels"]
+        if row["scene"] == "wire_700um":
+            assert "no AFM in this field" in row["channels"]
+            assert "AFM height on the nested" not in row["channels"]
+
+
 def test_brass_inclusion_has_real_relief(built):
     dark = [r for r in built["features"] if r["scene"] == "brass_main" and r["kind"] == "dark object in SE"]
     assert dark

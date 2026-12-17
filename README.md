@@ -29,19 +29,19 @@ python -m venv .venv
 
 The last command builds any missing CSV tables and opens the marimo workbench in a browser at <http://127.0.0.1:8765>. Add `--rebuild` to recompute every table from the raw files. Run `python -m pytest` to run the test suite against the real microscopy files.
 
-## What the five workbench tabs do
+## What the workbench shows
 
-The workbench in `app.py` puts the pipeline outputs into five tabs.
+The workbench in `app.py` shows one sample at a time. A dropdown selects Brass, Polymer, or Wire.
 
-1. **QC:** This tab lists all 111 channels with dropdown filters for sample (`All`, `Brass`, `Polymer`, `Wire`) and status (`PASS`, `WARN`, `QUARANTINE`, `FAIL`). Each row shows the modality, pixel size in X and Y (`um_per_px_x`, `um_per_px_y`), pixel aspect anisotropy percentage, NaN percentage, and the rule reasons behind every warning, quarantine, or failure.
-2. **Registration:** This tab lists every image pair with the measured stage correction in micrometres (`stage_offset_dx_um`, `stage_offset_dy_um`), the combined uncertainty in nanometres (`sigma_total_nm`), and the normalized cross-correlation before and after alignment (`ncc_at_prior`, `ncc_registered`). Pairs that do not match are marked `low_confidence` or `not_registrable` instead of receiving a forced shift.
-3. **Height:** This tab displays the spatial-block hold-out RMSE comparison against AFM, the reliability verdict for the BSD height model, the height RMSE chart (`outputs/figures/height_rmse.png`), and the comparative surface table reporting SEMI MF534 bow, SEMI MF1390 warp, and ISO 25178 areal roughness (`Sa`, `Sq`, `Sz`).
-4. **Next scan:** This tab includes a deterministic feature query box (pre-filled with `Cu-rich high relief`, using no language model), lists every matching feature with its contrast mechanism and supporting channels, and shows the top three ranked `20 x 20 um` scan tiles per scene so an operator can pick where to run the next slow AFM scan.
-5. **Stats:** This tab shows the extra metrology layer, which is not part of the official hackathon scoring criteria. It holds the metrology summary table, AFM trace-versus-retrace and acquired-versus-processed repeatability in nanometres, the crossed Gage R&R summary and chart (`outputs/figures/gage_methods.png`), the `2^3` factorial effects table on brass hold-out RMSE, and the instruction to open `open_in_jmp.jsl` in JMP.
+The page shows four pictures for that sample: the SEM frame, the AFM height, the annular BSD height, and one EDS map. The registration shift, the height error, and the uncertainty are written beside the pictures. Heights are labelled comparative, not a certified height standard. Wire has no four-quadrant BSD, so the reconstructed-height picture is left blank and no wire height image is drawn.
+
+Under the pictures, short tables list the QC failures for that sample, the unregistered `15 kV` polymer SE frame (`polymer_se15kv_to_se7p5kv`, NCC below `0.20`), and the top ranked `20 x 20 um` tiles. Ranked features for the sample stay on the page, with the channel list for each conclusion. Comparative AFM bow, warp, and roughness for the sample are in a short table. A recorded-numbers line keeps the channel counts, brass Gage `%GRR` and `NDC`, trace-versus-retrace RMSE, and the factorial `Cpk`. `open_in_jmp.jsl` still opens those tables in JMP. The height RMSE chart remains at `outputs/figures/height_rmse.png`, and the Gage chart remains at `outputs/figures/gage_methods.png`.
+
+When the Quantum Design archives are not in `data/raw`, the picture slots stay blank and name the channel `src/ingest.py` would load. The numbers still come from the CSV tables. Run `python scripts/download_data.py` to fetch the archives. Raw archives are not stored in git.
 
 ## What the final output is worth
 
-Running Coral-QD gives an operator, hackathon judge, or packaging engineer checked CSV tables, calibrated plots, a two-page PDF summary (`report/Coral-QD.pdf`), a JMP script (`open_in_jmp.jsl`), and a laboratory SOP (`docs/SOP-MET-001.md`). Together, those outputs stop empty and uncalibrated files from entering calculations, replace raw stage coordinates with measured image shifts and nanometre uncertainty estimates, test whether fast BSD shading is accurate enough to replace AFM, record which channels support each feature call, and rank where the next slow `20 x 20 um` AFM scan will add the most new information.
+Running Coral-QD gives an operator, hackathon judge, or packaging engineer checked CSV tables, calibrated plots, a two-page PDF summary (`report/Coral-QD.pdf`), a JMP script (`open_in_jmp.jsl`), and a laboratory SOP (`docs/SOP-MET-001.md`). Together, those outputs stop empty and uncalibrated files from entering calculations, replace raw stage coordinates with measured image shifts and nanometre uncertainty estimates, test whether fast BSD shading is accurate enough to replace AFM, record which channels support each feature, rank those features, and rank where the next slow `20 x 20 um` AFM scan will add the most new information.
 
 The outputs are also clear about what they cannot certify. They do not turn comparative AFM or BSD heights into certified standards, they do not certify pixel registration, they do not turn relative EDS counts into calibrated weight percentages, they do not read calibrated modulus or force from quarantined FIRE maps, and they do not treat the `50 nm` reporting limit for `Cpk` as a certified product tolerance.
 
@@ -51,9 +51,9 @@ The official Challenge 1.22 evaluation scores feature detection and segmentation
 
 | Challenge task | Module | Outcome |
 | --- | --- | --- |
-| Explain the image contrast | `src/correlative_planner.py` | Each feature is labelled as chemical, topographic, uncalibrated mechanical, mixed, or no single dominant contrast, with every supporting channel named. Polymer domains are topographic because polymer EDS records the silicon substrate and does not follow those domains. |
+| Explain the image contrast | `src/correlative_planner.py` | Each feature is labelled as chemical, topographic, uncalibrated mechanical, mixed, or no single dominant contrast. The channel list on that row is the evidence for that conclusion. A polymer bright-BSD domain is topographic and outside the AFM scan. Its channel list names BSD contrast and states that Si EDS does not follow the domain (`r = -0.08`). |
 | Predict surface height from BSD | `src/photometric_stereo.py` | Four BSD quadrants are integrated into a comparative height map using the annular detector geometry, then tested on non-overlapping spatial blocks with the plane removed against AFM and against the vendor shape-from-shading height. |
-| Find features and rank the next scan | `src/eds_classifier.py`, `src/correlative_planner.py` | The pipeline outputs 46 attributed features and ranked `20 x 20 um` tiles across all scenes. The query box filters requests such as `"Cu-rich high relief"` with deterministic rules and no language model. |
+| Find features and rank the next scan | `src/eds_classifier.py`, `src/correlative_planner.py` | The pipeline outputs 46 ranked features and ranked `20 x 20 um` tiles across all scenes. Rank is inside each scene. The query box filters requests such as `"Cu-rich high relief"` with deterministic rules and no language model. |
 | Transfer across samples | Shared pipeline in `src/` | The same code runs on brass, polymer on silicon, and Nb3Sn wire, including the wire path that uses SE, EDS, and AFM without four-quadrant BSD. |
 
 ## Engineering deliverables
@@ -82,9 +82,9 @@ Three channels fail completely: Brass `composition_raw` and `height_shape_from_s
 
 ### Cross-modal registration
 
-On brass, aligning AFM trace height onto the SEM/BSD frame gives a stage correction of `+10.84 um` in X and `-6.28 um` in Y with a combined uncertainty of `279 nm`. Normalized cross-correlation rises from `-0.18` at the saved stage coordinates to `0.91` after image alignment. An independent centroid of the dark inclusion agrees within `1.52 um`, and an SE-only registration cross-check agrees within `73 nm` (smaller than the `440 nm` combined uncertainty). The vendor's own feature-aligned AFM product still differs from the BSD height map by `2.57 um`.
+On brass, aligning AFM trace height onto the SEM/BSD frame (`brass_afm_trace_to_sem`) gives a stage correction of `+10.84 um` in X and `-6.28 um` in Y with a combined uncertainty of `387 nm`. Normalized cross-correlation rises from `-0.18` at the saved stage coordinates to `0.91` after image alignment. An independent centroid of the dark inclusion agrees within `1.52 um`, and an SE-only registration cross-check agrees within `73 nm` (smaller than the `570 nm` combined uncertainty). The vendor's own feature-aligned AFM product still differs from the BSD height map by `2.57 um`.
 
-On wire, the three-way alignment loop across `20 um` AFM, `60 um` Nb EDS, and `60 um` SE has a closure error of `173 nm`, which is smaller than its combined uncertainty of `282 nm`. On polymer, the `22 um` AFM aligns onto the `40 um` SEM/BSD frame (`+2.73 um` in X, `-3.98 um` in Y, uncertainty `120 nm`, `NCC = 0.56`). The `15 kV` polymer SE frame does not correlate with the `7.5 kV` SE frame (`NCC = 0.05`, below the `0.2` cutoff), so it stays unregistered (`not_registrable`) instead of getting a forced shift.
+On wire, the three-way alignment loop across `20 um` AFM, `60 um` Nb EDS, and `60 um` SE has a closure error of `173 nm`, which is smaller than its combined uncertainty of `276 nm`. On polymer, the `22 um` AFM aligns onto the `40 um` SEM/BSD frame (`polymer_afm_to_sem`: `+2.73 um` in X, `-3.98 um` in Y, uncertainty `172 nm`, `NCC = 0.56`). The `15 kV` polymer SE frame does not correlate with the `7.5 kV` SE frame (`NCC = 0.05`, below the `0.20` cutoff), so it stays unregistered (`not_registrable`) instead of getting a forced shift.
 
 ### Height reconstruction and surface metrology
 
@@ -104,7 +104,7 @@ On the Nb3Sn wire, stored element maps support Nb3Sn filaments, a copper matrix,
 
 ### Repeatability, Gage R&R, and factorial experiment
 
-Across full `500 x 500` pixel AFM frames, brass trace versus retrace gives an RMSE of `12.01 nm` and a median absolute difference of `5.22 nm`, while polymer trace versus retrace gives an RMSE of `15.43 nm` and a median absolute difference of `3.98 nm`. Crossed Gage R&R on brass block roughness (`Sq` across 16 blocks and 4 height methods: AFM trace, AFM retrace, vendor shape-from-shading, and Coral-QD BSD) gives `%GRR = 34.9%` and `NDC = 3.78`. A `%GRR` near `35%` means the four methods do not agree closely and cannot be treated as interchangeable.
+Across full `500 x 500` pixel AFM frames, brass trace versus retrace gives an RMSE of `12.01 nm` and a median absolute difference of `5.22 nm`, while polymer trace versus retrace gives an RMSE of `15.43 nm` and a median absolute difference of `3.98 nm`. Crossed Gage R&R on brass block roughness (`Sq` across 16 blocks and 4 height methods: AFM trace, AFM retrace, vendor shape-from-shading, and Coral-QD BSD) gives `%GRR = 25.5%` and `NDC = 5.35`. A `%GRR` in the `10%` to `30%` range shows moderate disagreement across the four methods, so they should not be treated as interchangeable.
 
 The `2^3` factorial experiment tests registration mode, integrator damping, and quadrant subset on brass hold-out RMSE, giving a mean RMSE of `26.6 nm` and `Cpk = 0.515` against a `50 nm` upper comparison limit. That `50 nm` limit is a reporting choice for this project, not a certified product tolerance. All statistical tables are saved in `outputs/stats/`, and `open_in_jmp.jsl` opens them directly in JMP.
 

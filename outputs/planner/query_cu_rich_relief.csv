@@ -1,4 +1,4 @@
-scene,sample,kind,material,area_um2,x_um,y_um,relief_nm,afm_coverage,primary_contrast_mechanism,channels,confidence,eds_posterior
-brass_main,Brass,dark object in SE,Cu-rich brass phase (consistent with alpha brass),15.241,527.69,-259.96,320.4,1.0,chemical + topographic,SE; BSD composition; AFM height; EDS Cu and Zn lines,0.778,0.999
-wire_60um,Wire,EDS material class,Cu matrix / stabilizer,613.4,-4.96,-36.81,318.7,0.12,chemical + topographic,"SE; EDS Cu, Nb, Sn, Ta maps; AFM height on the nested 20 um field; no 4Q-BSD in this dataset",0.608,0.997
-wire_60um,Wire,EDS material class,Cu matrix / stabilizer,694.04,-4.76,-37.41,309.2,0.13,chemical + topographic,"SE; EDS Cu, Nb, Sn, Ta maps; AFM height on the nested 20 um field; no 4Q-BSD in this dataset",0.612,0.999
+scene,sample,rank,kind,material,area_um2,x_um,y_um,relief_nm,afm_coverage,primary_contrast_mechanism,channels,confidence,eds_posterior
+brass_main,Brass,1,dark object in SE,Cu-rich brass phase (consistent with alpha brass),15.241,527.69,-259.96,320.4,1.0,chemical + topographic,SE; EDS Cu and Zn lines; BSD composition; AFM height,0.778,0.999
+wire_60um,Wire,3,EDS material class,Cu matrix / stabilizer,613.4,-4.96,-36.81,318.7,0.12,chemical + topographic,EDS Cu map; AFM height on the nested 20 um field; no 4Q-BSD in this dataset,0.608,0.997
+wire_60um,Wire,5,EDS material class,Cu matrix / stabilizer,694.04,-4.76,-37.41,309.2,0.13,chemical + topographic,EDS Cu map; AFM height on the nested 20 um field; no 4Q-BSD in this dataset,0.612,0.999

@@ -6,8 +6,9 @@ used only as a relative mechanical hint and is labelled uncalibrated.
 
 A feature is either an EDS material class or a connected region in the survey
 image (the dark inclusion on brass, a polymer domain, an Nb filament). Each row
-carries area, AFM relief where the scan covers it, the EDS class, which channels
-support the call, a contrast mechanism, and a confidence.
+carries area, AFM relief where the scan covers it, the EDS class, the channels
+that support that conclusion, a contrast mechanism, a confidence, and a rank
+inside its scene.
 
 Candidate 20 x 20 um tiles are scored by what a slow scan there would add:
 local image contrast and EDS class mixture, reduced where an AFM scan already
@@ -85,8 +86,134 @@ def confidence(posterior, relief_coverage, sigma_nm) -> float:
     return round(float(np.mean(terms)), 3)
 
 
+def finite_number(value):
+    """Return a float, or None when the cell is missing."""
+    if value is None or value == "":
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number != number:
+        return None
+    return number
+
+
+def feature_rank_key(row: dict) -> tuple:
+    """Sort key for one scene. Lower is rank 1.
+
+    A measured AFM relief comes first, largest relief first, because that height
+    range is already evidence on the feature. Confidence is next, then area.
+    Kind, material, and position only break remaining ties. A missing relief is
+    not treated as zero height.
+    """
+    relief = finite_number(row.get("relief_nm"))
+    return (
+        0 if relief is not None else 1,
+        -(relief if relief is not None else 0.0),
+        -float(row["confidence"]),
+        -float(row["area_um2"]),
+        str(row.get("kind", "")),
+        str(row.get("material", "")),
+        float(finite_number(row.get("x_um")) or 0.0),
+        float(finite_number(row.get("y_um")) or 0.0),
+    )
+
+
+def _eds_phrase(scene: str, kind: str, material: str) -> str:
+    """EDS lines that support this material call. No extra spectrum is added."""
+    if scene == "brass_main":
+        return "EDS Cu and Zn lines"
+    if scene == "polymer_fine":
+        return "EDS C and Si lines"
+    text = material or ""
+    if kind == "Nb-rich filament" or ("Nb" in text and "Sn" in text):
+        return "EDS Nb and Sn maps" if "Sn" in text else "EDS Nb map"
+    if kind == "Cu-rich region in the overview" or text.startswith("Cu"):
+        return "EDS Cu map"
+    if "Ta" in text:
+        return "EDS Ta map"
+    if "Al, Si" in text or "filler" in text:
+        return "EDS Al and Si maps"
+    if "(C, O)" in text or "Mounting resin" in text:
+        return "EDS C and O maps"
+    if "N-rich" in text:
+        return "EDS N map"
+    if "Sn" in text:
+        return "EDS Sn map"
+    if scene == "wire_60um":
+        return "EDS Cu, Nb, Sn, Ta maps"
+    return "EDS C, N, O, Al, Si, Cu, Nb, Sn maps"
+
+
+def channels_for_feature(row: dict, polymer_si_r: float = -0.08) -> str:
+    """Channels that support this row's conclusion, not the whole scene.
+
+    A polymer bright-BSD domain is topographic and outside the AFM scan. Silicon
+    EDS does not follow those domains, so those rows do not list the C and Si
+    lines. AFM height is listed only where a relief was measured. Wire always
+    records that the dataset has no four-quadrant BSD.
+    """
+    scene = row["scene"]
+    kind = row["kind"]
+    material = row.get("material") or ""
+    mechanism_text = row.get("primary_contrast_mechanism") or ""
+    relief = finite_number(row.get("relief_nm"))
+    polymer_domain = scene == "polymer_fine" and kind == "bright BSD domain"
+    chemical = "chemical" in mechanism_text
+    topographic = "topographic" in mechanism_text
+    mechanical = "mechanical" in mechanism_text
+    parts: list[str] = []
+
+    if kind == "dark object in SE":
+        parts.append("SE")
+    elif kind == "bright BSD domain":
+        parts.append("BSD composition (experimental)" if scene == "polymer_fine" else "BSD composition")
+    elif kind == "Nb-rich filament":
+        parts.append(_eds_phrase(scene, kind, material))
+    elif kind == "Cu-rich region in the overview":
+        parts.append("EDS Cu map")
+
+    if kind == "EDS material class" or (chemical and not polymer_domain):
+        phrase = _eds_phrase(scene, kind, material)
+        if phrase not in parts:
+            parts.append(phrase)
+    if scene == "brass_main" and chemical and "BSD composition" not in parts:
+        parts.append("BSD composition")
+    if topographic and relief is not None:
+        if scene == "wire_60um":
+            parts.append("AFM height on the nested 20 um field")
+        elif scene != "wire_700um":
+            parts.append("AFM height")
+    if mechanical:
+        parts.append("FIRE stiffness uncalibrated")
+    if polymer_domain:
+        parts.append(f"Si EDS does not follow this domain (r = {float(polymer_si_r):.2f})")
+        parts.append("outside the AFM scan")
+    elif relief is None and scene in {"brass_main", "polymer_fine"}:
+        parts.append("outside the AFM scan")
+    elif relief is None and scene == "wire_60um":
+        parts.append("outside the nested AFM field")
+    if scene == "wire_700um":
+        parts.append("no AFM in this field")
+    if scene.startswith("wire"):
+        parts.append("no 4Q-BSD in this dataset")
+
+    seen: list[str] = []
+    for part in parts:
+        if part not in seen:
+            seen.append(part)
+    return "; ".join(seen)
+
+
+FEATURE_COLUMNS = [
+    "scene", "sample", "rank", "kind", "material", "area_um2", "x_um", "y_um", "relief_nm",
+    "afm_coverage", "primary_contrast_mechanism", "channels", "confidence", "eds_posterior",
+]
+
+
 def _region_rows(scene, sample, kind, lab, xs, ys, relief, class_lab, class_names, posterior,
-                 chem_map, mech_map, evidence, sigma_nm):
+                 chem_map, mech_map, sigma_nm, polymer_si_r):
     rows = []
     pitch = xs[1] - xs[0]
     for prop in sorted(regionprops(lab), key=lambda p: -p.area)[:MAX_REGIONS]:
@@ -116,7 +243,7 @@ def _region_rows(scene, sample, kind, lab, xs, ys, relief, class_lab, class_name
         if kind == "EDS material class" and m.mean() < 0.8:
             chem = 1.0 if chem is None else float(np.sign(chem) * max(abs(chem), 1.0))
         cy, cx = prop.centroid
-        rows.append({
+        row = {
             "scene": scene, "sample": sample, "kind": kind, "material": material,
             "area_um2": round(prop.area * pitch ** 2, 3),
             "x_um": round(xs[int(min(cx, len(xs) - 1))], 2), "y_um": round(ys[int(min(cy, len(ys) - 1))], 2),
@@ -125,9 +252,11 @@ def _region_rows(scene, sample, kind, lab, xs, ys, relief, class_lab, class_name
             "primary_contrast_mechanism": (
                 "topographic (BSD contrast; outside the AFM scan)" if relief_nm is None and "BSD" in kind
                 else mechanism(relief_nm, chem, mech)),
-            "channels": evidence, "confidence": confidence(post, coverage, sigma_nm),
+            "confidence": confidence(post, coverage, sigma_nm),
             "eds_posterior": None if post is None else round(post, 3),
-        })
+        }
+        row["channels"] = channels_for_feature(row, polymer_si_r=polymer_si_r)
+        rows.append(row)
     return rows
 
 
@@ -135,7 +264,7 @@ def _class_names(result: eds_classifier.EdsResult) -> dict[int, str]:
     return {c["class"]: c["material"] for c in result.classes}
 
 
-def plan_scene(scene: str, catalog, eds, regs) -> dict:
+def plan_scene(scene: str, catalog, eds, regs, polymer_si_r: float = -0.08) -> dict:
     """Features and ranked 20 um tiles for one scene."""
     cfg = SCENES[scene]
     survey = ingest.find(catalog, *cfg["survey"])
@@ -169,12 +298,6 @@ def plan_scene(scene: str, catalog, eds, regs) -> dict:
         if finite.any():
             mech = (mech - np.nanmean(mech)) / (np.nanstd(mech) + 1e-9)
 
-    evidence = cfg["evidence"]
-    if afm_ch is None:
-        evidence += "; no AFM in this field"
-    if "BSD" not in evidence:
-        evidence += "; no 4Q-BSD in this dataset"
-
     rows = []
     for c, name in names.items():
         m = class_lab == c
@@ -183,7 +306,7 @@ def plan_scene(scene: str, catalog, eds, regs) -> dict:
         lab = np.zeros_like(class_lab)
         lab[m] = 1
         rows += _region_rows(scene, cfg["sample"], "EDS material class", lab, xs, ys, relief, class_lab,
-                             names, posterior, chem, mech, evidence, sigma)
+                             names, posterior, chem, mech, sigma, polymer_si_r)
     contrast = sample_at(ingest.find(catalog, *cfg["segment"]), xx, yy)
     contrast = np.where(np.isfinite(contrast), contrast, np.nanmedian(contrast))
     contrast = ndimage.gaussian_filter(contrast, 1.0)
@@ -191,7 +314,7 @@ def plan_scene(scene: str, catalog, eds, regs) -> dict:
     mask = contrast < level if cfg["segment_dark"] else contrast > level
     mask = ndimage.binary_opening(mask, iterations=1)
     rows += _region_rows(scene, cfg["sample"], cfg["segment_kind"], label(mask), xs, ys, relief, class_lab,
-                         names, posterior, chem, mech, evidence, sigma)
+                         names, posterior, chem, mech, sigma, polymer_si_r)
 
     tiles = rank_tiles(xs, ys, survey_img, class_lab, relief, scene, cfg["sample"])
     return {"features": rows, "tiles": tiles}
@@ -266,7 +389,6 @@ SCENES = {
         "eds": "brass_eds_40um", "chem_channel": ("brass_main", "composition_processed"),
         "segment": ("brass_main", "sem_secondary_electron"), "segment_dark": True, "segment_percentile": 3,
         "segment_kind": "dark object in SE",
-        "evidence": "SE; BSD composition; AFM height; EDS Cu and Zn lines",
     },
     "polymer_fine": {
         "sample": "Polymer", "survey": ("polymer_fine", "bsd_composition"),
@@ -274,7 +396,6 @@ SCENES = {
         "eds": "polymer_eds_40um", "mechanical": ("polymer_fine", "fire_stiffness_trace"),
         "segment": ("polymer_fine", "bsd_composition"), "segment_dark": False, "segment_percentile": 90,
         "segment_kind": "bright BSD domain",
-        "evidence": "SE; BSD composition (experimental); AFM height; EDS C and Si lines; FIRE stiffness uncalibrated",
     },
     "wire_60um": {
         "sample": "Wire", "survey": ("wire_60um", "se_60um_4000px"),
@@ -282,16 +403,28 @@ SCENES = {
         "eds": "wire_eds_60um", "chem_channel": ("wire_60um", "eds_Nb_60um_1000px"),
         "segment": ("wire_60um", "eds_Nb_60um_1000px"), "segment_dark": False, "segment_percentile": 70,
         "segment_kind": "Nb-rich filament",
-        "evidence": "SE; EDS Cu, Nb, Sn, Ta maps; AFM height on the nested 20 um field",
     },
     "wire_700um": {
         "sample": "Wire", "survey": ("wire_700um", "se_700um_1000px"),
         "eds": "wire_eds_700um", "chem_channel": ("wire_700um", "eds_Nb_700um_1000px"),
         "segment": ("wire_700um", "eds_Cu_700um_1000px"), "segment_dark": False, "segment_percentile": 70,
         "segment_kind": "Cu-rich region in the overview",
-        "evidence": "SE overview; EDS C, N, O, Al, Si, Cu, Nb, Sn maps",
     },
 }
+
+
+def assign_ranks(rows: list[dict]) -> list[dict]:
+    """Rank every feature inside its scene. Rank 1 is the first feature to inspect."""
+    grouped: dict[str, list[dict]] = {}
+    for row in rows:
+        grouped.setdefault(row["scene"], []).append(row)
+    for scene_rows in grouped.values():
+        scene_rows.sort(key=feature_rank_key)
+        for rank, row in enumerate(scene_rows, start=1):
+            row["rank"] = rank
+    order = {name: i for i, name in enumerate(SCENES)}
+    rows.sort(key=lambda row: (order.get(row["scene"], 99), row["rank"]))
+    return rows
 
 
 def _registrations(catalog) -> dict:
@@ -307,19 +440,24 @@ def run_all(catalog=None, out_dir=None, query: str = "Find Cu-rich regions with 
     eds = eds_classifier.run_all(catalog)
     regs = _registrations(catalog)
     features, tiles = [], []
+    polymer_si_r = float(eds.get("polymer_si_domain_r", -0.08))
     for scene in SCENES:
-        plan = plan_scene(scene, catalog, eds, regs)
+        plan = plan_scene(scene, catalog, eds, regs, polymer_si_r=polymer_si_r)
         features += plan["features"]
         tiles += plan["tiles"]
+    assign_ranks(features)
     found = apply_query(features, query)
     if out_dir is not None:
         from pathlib import Path
 
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame(features).to_csv(out_dir / "features.csv", index=False)
+        pd.DataFrame(features)[FEATURE_COLUMNS].to_csv(out_dir / "features.csv", index=False)
         pd.DataFrame(tiles).to_csv(out_dir / "next_rois.csv", index=False)
-        pd.DataFrame(found).to_csv(out_dir / "query_cu_rich_relief.csv", index=False)
+        query_frame = pd.DataFrame(found)
+        if len(query_frame):
+            query_frame = query_frame[FEATURE_COLUMNS]
+        query_frame.to_csv(out_dir / "query_cu_rich_relief.csv", index=False)
     return {"features": features, "tiles": tiles, "query": query, "query_hits": found, "eds": eds}
 
 
@@ -329,7 +467,7 @@ if __name__ == "__main__":
     out = run_all(out_dir=ingest.REPO / "outputs" / "planner")
     f = pd.DataFrame(out["features"])
     print(f.groupby(["scene", "kind"]).size())
-    cols = ["scene", "kind", "material", "area_um2", "relief_nm", "primary_contrast_mechanism", "confidence"]
+    cols = ["scene", "rank", "kind", "material", "area_um2", "relief_nm", "primary_contrast_mechanism", "channels", "confidence"]
     print(f[cols].head(25).to_string(index=False))
     t = pd.DataFrame(out["tiles"])
     print(t[t["rank"] <= 3][["scene", "rank", "x_um", "y_um", "score", "reason"]].to_string(index=False))

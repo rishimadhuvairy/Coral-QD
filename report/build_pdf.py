@@ -336,9 +336,11 @@ def build(path: Path = OUT) -> Path:
         f"on silicon, so the polymer domains are topographic rather than chemically separated by EDS. On Nb3Sn wire, "
         f"stored element maps support Nb3Sn filaments, a copper matrix, and a Ta diffusion barrier whose line overlaps "
         f"Si K at 1.74 keV (stated in the class name). Wire has no four-quadrant BSD, so the planner runs on SE, EDS, "
-        f"and AFM. Across all scenes, Coral-QD produces {len(features)} attributed features, filters requests such as "
-        f"'Cu-rich high relief' with deterministic rules (no language model), and ranks 20 x 20 um tiles for the next "
-        f"slow AFM scan.",
+        f"and AFM. Across all scenes, Coral-QD produces {len(features)} ranked features. Each feature lists the channels "
+        f"that support that conclusion. A polymer bright-BSD domain is topographic and outside the AFM scan. Its "
+        f"channel list names BSD contrast and states that Si EDS does not follow the domain (r = -0.08). Requests "
+        f"such as 'Cu-rich high relief' are filtered with deterministic rules (no language model), and 20 x 20 um "
+        f"tiles are ranked for the next slow AFM scan.",
         y,
     )
     top_tiles = tiles[tiles["rank"] == 1]
@@ -397,17 +399,17 @@ def build(path: Path = OUT) -> Path:
         y,
     )
 
-    y = _heading(p2, "6. The five workbench tabs and what the final output is worth", y)
+    y = _heading(p2, "6. The workbench and what the final output is worth", y)
     y = _paragraph(
         p2,
-        "Running python scripts/run_workbench.py opens the browser workbench in app.py with five tabs. Tab 1 (QC) "
-        "filters all 111 channels by sample and status so operators see every warning, quarantine, and failure with "
-        "pixel sizes and NaN percentages. Tab 2 (Registration) lists each aligned pair with stage shifts in "
-        "micrometres, uncertainty in nanometres, and NCC before and after alignment, keeping low-correlation pairs "
-        "unregistered. Tab 3 (Height) shows the spatial-block RMSE table, reliability verdicts, RMSE chart, and "
-        "comparative bow, warp, and roughness table. Tab 4 (Next scan) provides the deterministic feature query box "
-        "and the top three ranked 20 x 20 um scan tiles per scene. Tab 5 (Stats) displays repeatability, Gage R&R, "
-        "factorial effects, and the JMP script pointer.",
+        "Running python scripts/run_workbench.py opens the browser workbench in app.py on one sample at a time. "
+        "The page shows that sample's SEM frame, AFM height, annular BSD height where four-quadrant BSD exists, "
+        "and EDS map. Wire has no four-quadrant BSD, so the workbench does not draw a wire height image. "
+        "Registration shift, height error, and uncertainty are written beside the pictures. Heights stay "
+        "comparative, not certified. Under the pictures, short tables list QC failures, the unregistered polymer "
+        "15 kV SE frame, and the top ranked 20 x 20 um tiles, plus the ranked features and the channels for each "
+        "conclusion. Gage %GRR, NDC, repeatability, and the factorial comparison limit stay on the page, and "
+        "open_in_jmp.jsl still opens the same CSV files in JMP.",
         y,
     )
     y += 2.5
