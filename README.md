@@ -111,7 +111,7 @@ The `2^3` factorial experiment tests registration mode, integrator damping, and 
 
 Where earlier planning notes disagree with the official Challenge 1.22 text or the real archives, the official challenge text and the actual files take priority.
 
-- Gage R&R, the factorial experiment, the JMP script, the SOP, and bow and warp are an extra metrology layer. A video script is in `docs/video-script.md`, and the two-page PDF is in `report/Coral-QD.pdf`.
+- Gage R&R, the factorial experiment, the JMP script, the SOP, and bow and warp are an extra metrology layer. The two-page PDF is in `report/Coral-QD.pdf`.
 - The `200 um` and `440 um` wire fields exist only in the 15 Dec `Wire_EDS_Supplement` archive. The original wire archive contains only the `700 um`, `60 um`, and `20 um` fields.
 - The starter notebook in each of the three main archives points `DATA` to `data/Hackathon`, a folder that does not exist inside those archives. Also, `package_qc.json` claims `SHA256SUMS.txt` covers every file, but only the 15 Dec supplement includes one.
 - The "Detailed description" link in the central challenge README points to a `1.23` folder for a different problem. This repository follows the official `1.22` folder.
